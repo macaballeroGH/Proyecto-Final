@@ -1,6 +1,4 @@
-import { TipoGastoEnum } from "../enums/tipoGasto";
-
 export interface CrearTipoGasto {
-    nombreGasto: TipoGastoEnum;
+    nombreGasto: string;
     descripcion: string;
 }

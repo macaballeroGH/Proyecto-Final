@@ -1,0 +1,886 @@
+<section class="constructor-estadisticas">
+
+  <header class="constructor-header">
+
+    <div>
+    <span class="subtitulo">CENTRO DE ANÁLISIS</span>
+    <h2>Estadísticas personalizadas</h2>
+
+    <p>
+      Elegí qué querés analizar y consultá los resultados.
+    </p>
+  </div>
+
+  <div class="constructor-acciones">
+
+    <button
+      type="button"
+      class="btn-secundario"
+      [disabled]="metricasDisponibles.length === 0"
+      (click)="crearRankingEmpleadas()">
+      Ranking de empleadas
+    </button>
+
+    <button
+      type="button"
+      class="btn-principal"
+      (click)="crearNueva()">
+
+      <mat-icon>add</mat-icon>
+      Nueva estadística
+
+    </button>
+
+  </div>
+
+  </header>
+
+  @if(error){
+
+    <div class="mensaje mensaje-error">
+      <mat-icon>error_outline</mat-icon>
+      {{ error }}
+    </div>
+
+  }
+
+  @if(mensajeExito){
+
+    <div class="mensaje mensaje-exito">
+      <mat-icon>check_circle_outline</mat-icon>
+      {{ mensajeExito }}
+    </div>
+
+  }
+
+  <!-- ====================================
+       FORMULARIO DE CONFIGURACIÓN
+       ==================================== -->
+
+  
+@if (mostrarFormulario) {
+
+  <div
+    class="modal-estadisticas-overlay"
+    (click)="cancelarEdicion()">
+
+    <section
+      class="panel formulario-panel modal-estadisticas-contenido"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titulo-formulario-estadistica"
+      (click)="$event.stopPropagation()">
+
+
+      <div class="panel-cabecera">
+
+        <div>
+          
+<h3 id="titulo-formulario-estadistica">
+  {{ idEditando === null
+      ? 'Crear estadística'
+      : 'Editar estadística' }}
+</h3>
+
+
+          <p>
+            Elegí qué querés medir y cómo mostrar los resultados.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="btn-icono"
+          (click)="cancelarEdicion()"
+          aria-label="Cerrar formulario">
+
+          <mat-icon>close</mat-icon>
+
+        </button>
+
+      </div>
+
+
+@if (error) {
+
+  <div class="mensaje mensaje-error" role="alert">
+
+    <mat-icon>error_outline</mat-icon>
+
+    {{ error }}
+
+  </div>
+
+}
+
+
+      <div class="form-grid">
+
+        <div class="campo campo-completo">
+
+          <label>Nombre de la estadística</label>
+
+          <input
+            type="text"
+            maxlength="100"
+            placeholder="Ej.: Servicios más solicitados los sábados"
+            [(ngModel)]="formulario.nombre">
+
+        </div>
+
+        <div class="campo campo-completo">
+
+          <label>Descripción</label>
+
+          <textarea
+            rows="2"
+            maxlength="500"
+            placeholder="Describí qué información mostrará"
+            [(ngModel)]="formulario.descripcion">
+          </textarea>
+
+        </div>
+
+        <div class="campo">
+
+          <label>¿Qué querés medir?</label>
+
+          <select
+            [(ngModel)]="formulario.metrica"
+            (ngModelChange)="alCambiarMetrica()">
+
+            @for(metrica of metricasDisponibles; track metrica){
+
+              <option [ngValue]="metrica">
+                {{ nombresMetricas[metrica] }}
+              </option>
+
+            }
+
+          </select>
+
+        </div>
+
+        <div class="campo">
+
+          <label>¿Cómo querés agrupar los datos?</label>
+
+          <select
+            [(ngModel)]="formulario.dimension"
+            (ngModelChange)="alCambiarDimension()">
+
+            @for(dimension of dimensionesDisponibles; track dimension){
+
+              <option [ngValue]="dimension">
+                {{ nombresDimensiones[dimension] }}
+              </option>
+
+            }
+
+          </select>
+
+        </div>
+
+        <div class="campo">
+
+          <label>Tipo de visualización</label>
+
+          <select [(ngModel)]="formulario.tipoGrafico">
+
+            @for(tipo of graficosDisponibles; track tipo){
+
+              <option [ngValue]="tipo">
+                {{ nombresGraficos[tipo] }}
+              </option>
+
+            }
+
+          </select>
+
+        </div>
+
+        @if (permiteFiltroEmpleado) {
+        <div class="campo">
+
+          <label>Filtrar por empleada</label>
+
+          <select [(ngModel)]="formulario.idEmpleado">
+
+            <option [ngValue]="null">
+              Todas las empleadas
+            </option>
+
+            @for(empleada of empleados; track empleada.idEmpleado){
+
+              <option [ngValue]="empleada.idEmpleado">
+                {{ empleada.nombre }} {{ empleada.apellido }}
+              </option>
+
+            }
+
+          </select>
+
+        </div>
+    }
+
+        @if(permiteFiltroServicio){
+
+          <div class="campo">
+
+            <label>Filtrar por categoría</label>
+
+            <select
+              [(ngModel)]="formulario.idCategoriaServicio"
+              (ngModelChange)="alCambiarCategoria()">
+
+              <option [ngValue]="null">
+                Todas las categorías
+              </option>
+
+              @for(categoria of categorias; track categoria.idCategoria){
+
+                <option [ngValue]="categoria.idCategoria">
+                  {{ categoria.nombreCategoria }}
+                </option>
+
+              }
+
+            </select>
+
+          </div>
+
+          <div class="campo">
+
+            <label>Filtrar por servicio</label>
+
+            <select [(ngModel)]="formulario.idServicio">
+
+              <option [ngValue]="null">
+                Todos los servicios
+              </option>
+
+              @for(servicio of serviciosFiltrados; track servicio.id){
+
+                <option [ngValue]="servicio.id">
+                  {{ servicio.nombre }}
+                </option>
+
+              }
+
+            </select>
+
+          </div>
+
+        }
+
+      </div>
+
+      <div class="form-acciones">
+
+        <button
+          type="button"
+          class="btn-secundario"
+          (click)="cancelarEdicion()">
+
+          Cancelar
+
+        </button>
+
+        <button
+          type="button"
+          class="btn-principal"
+          [disabled]="guardando || metricasDisponibles.length === 0"
+          (click)="guardar()">
+
+          <mat-icon>save</mat-icon>
+
+          {{ guardando ? 'Guardando...' : 'Guardar estadística' }}
+
+        </button>
+
+      </div>
+
+    </section>
+
+    </div>
+
+  }
+
+  <!-- ====================================
+       ESTADÍSTICAS GUARDADAS
+       ==================================== -->
+
+    
+  <!-- ====================================
+       ESTADÍSTICAS GUARDADAS
+       ==================================== -->
+
+    
+
+<div
+  class="paneles-estadisticas">
+
+  
+<div
+  class="panel panel-resultados-estadisticas">
+
+
+    <div class="panel-cabecera">
+
+      <div>
+        <h3>Mis estadísticas</h3>
+        <p>Consultá y administrá tus análisis.</p>
+      </div>
+
+      <span class="contador">
+        {{ estadisticasGuardadas.length }}
+      </span>
+
+    </div>
+
+    <!-- Búsqueda y filtros -->
+
+    <div class="estadisticas-filtros-lista">
+
+      <div class="campo">
+
+        <label for="buscarEstadistica">
+          Buscar estadística
+        </label>
+
+        <input
+          id="buscarEstadistica"
+          type="search"
+          placeholder="Nombre o métrica..."
+          [(ngModel)]="busquedaEstadisticas"
+          (ngModelChange)="paginaActual = 1">
+
+      </div>
+
+      <div class="campo">
+
+        <label for="filtroAreaEstadistica">
+          Área
+        </label>
+
+        <select
+          id="filtroAreaEstadistica"
+          [(ngModel)]="filtroArea"
+          (ngModelChange)="paginaActual = 1">
+
+          <option value="TODAS">Todas</option>
+          <option value="TURNOS">Turnos</option>
+          <option value="SERVICIOS">Servicios</option>
+          <option value="TIENDA">Tienda</option>
+          <option value="FINANZAS">Finanzas</option>
+          <option value="CLIENTAS">Clientas</option>
+          <option value="EMPLEADAS">Empleadas</option>
+          <option value="OPERACIONES">Operaciones</option>
+
+        </select>
+
+      </div>
+
+    </div>
+
+    <!-- Estados de la lista -->
+
+    @if(cargando){
+
+      <div class="estado-vacio">
+        Cargando estadísticas...
+      </div>
+
+    }
+    @else if(estadisticasGuardadas.length === 0){
+
+      <div class="estado-vacio">
+
+        <mat-icon>insights</mat-icon>
+        <h4>Todavía no hay estadísticas guardadas</h4>
+
+        <p>
+          Creá una nueva estadística para comenzar.
+        </p>
+
+      </div>
+
+    }
+    @else if(estadisticasFiltradas.length === 0){
+
+      <div class="estado-vacio">
+
+        <mat-icon>search_off</mat-icon>
+        <h4>Sin coincidencias</h4>
+
+        <p>
+          Probá otra búsqueda o cambiá el área.
+        </p>
+
+      </div>
+
+    }
+    @else{
+
+      <!-- Lista compacta -->
+
+      <div class="lista-estadisticas-compacta">
+
+        @for(
+          estadistica of estadisticasPaginadas;
+          track estadistica.id
+        ){
+
+          <article
+            class="estadistica-fila"
+            [class.seleccionada]="
+              estadisticaSeleccionada?.id === estadistica.id
+            ">
+
+            <div class="estadistica-fila-contenido">
+
+              <div class="estadistica-fila-titulo">
+
+                <strong [title]="estadistica.nombre">
+                  {{ estadistica.nombre }}
+                </strong>
+
+                <span
+                  class="estado"
+                  [class.inactiva]="!estadistica.activo">
+
+                  {{ estadistica.activo ? 'Activa' : 'Inactiva' }}
+
+                </span>
+
+              </div>
+
+              <div class="estadistica-fila-detalle">
+
+                <span>
+                  {{ nombresMetricas[estadistica.metrica] }}
+                </span>
+
+                <span>
+                  {{ nombresDimensiones[estadistica.dimension] }}
+                </span>
+
+                <span>
+                  {{ nombresGraficos[estadistica.tipoGrafico] }}
+                </span>
+
+              </div>
+
+            </div>
+
+            <!-- Acciones -->
+
+            <div class="estadistica-fila-acciones">
+
+              <button
+                type="button"
+                class="btn-accion"
+                [disabled]="!estadistica.activo"
+                (click)="visualizar(estadistica)">
+
+                <mat-icon>visibility</mat-icon>
+                Ver
+
+              </button>
+
+              <button
+                type="button"
+                class="btn-accion"
+                (click)="editar(estadistica)">
+
+                <mat-icon>edit</mat-icon>
+                Editar
+
+              </button>
+
+              <button
+                type="button"
+                class="btn-accion"
+                [disabled]="guardando"
+                [title]="estadistica.activo
+                  ? 'Desactivar estadística'
+                  : 'Activar estadística'"
+                [attr.aria-label]="estadistica.activo
+                  ? 'Desactivar ' + estadistica.nombre
+                  : 'Activar ' + estadistica.nombre"
+                (click)="cambiarEstado(estadistica)">
+
+                <mat-icon>
+                  {{ estadistica.activo ? 'toggle_off' : 'toggle_on' }}
+                </mat-icon>
+
+              </button>
+
+            </div>
+
+          </article>
+
+        }
+
+      </div>
+
+      <!-- Paginación -->
+
+      <div class="estadisticas-paginacion">
+
+        <span class="paginacion-informacion">
+
+          Mostrando {{ inicioListado }}–{{ finListado }}
+          de {{ estadisticasFiltradas.length }}
+
+        </span>
+
+        <div class="paginacion-controles">
+
+          <button
+            type="button"
+            [disabled]="paginaVisible === 1"
+            (click)="cambiarPagina(paginaVisible - 1)"
+            aria-label="Página anterior">
+
+            <mat-icon>chevron_left</mat-icon>
+
+          </button>
+
+          <span>
+            {{ paginaVisible }} / {{ totalPaginas }}
+          </span>
+
+          <button
+            type="button"
+            [disabled]="paginaVisible === totalPaginas"
+            (click)="cambiarPagina(paginaVisible + 1)"
+            aria-label="Página siguiente">
+
+            <mat-icon>chevron_right</mat-icon>
+
+          </button>
+
+        </div>
+
+      </div>
+
+    }
+
+  </div>
+
+
+  <!-- ====================================
+       RESULTADOS Y VISTA PREVIA
+       ==================================== -->
+
+  <div class="panel">
+
+    <div class="panel-cabecera">
+
+      <div>
+        <h3>Explorar resultados</h3>
+
+        <p>
+          Consultá los datos reales de una estadística guardada.
+        </p>
+      </div>
+
+      <mat-icon class="icono-cabecera">
+        query_stats
+      </mat-icon>
+
+    </div>
+
+    @if(estadisticaSeleccionada){
+
+      <div class="barra-filtros">
+
+        <div class="campo">
+
+          <label>Desde</label>
+
+          <input
+            type="date"
+            [(ngModel)]="fechaInicio">
+
+        </div>
+
+        <div class="campo">
+
+          <label>Hasta</label>
+
+          <input
+            type="date"
+            [(ngModel)]="fechaFin">
+
+        </div>
+
+
+<label class="comparacion-selector">
+
+  <input
+    type="checkbox"
+    [(ngModel)]="compararPeriodoAnterior">
+
+  <span>Comparar con el período anterior</span>
+
+</label>
+
+
+        <button
+          type="button"
+          class="btn-principal"
+          [disabled]="ejecutando"
+          (click)="ejecutarSeleccionada()">
+
+          <mat-icon>refresh</mat-icon>
+          Actualizar
+
+        </button>
+
+      </div>
+
+    }
+
+    @if(ejecutando){
+
+      <div class="estado-vacio">
+        Calculando resultados...
+      </div>
+
+    }
+    @else if(resultado){
+
+      <div class="resultado-cabecera">
+
+        <div>
+          <h4>{{ resultado.nombre }}</h4>
+
+          <span>
+            Del {{ resultado.fechaInicio | date:'dd/MM/yyyy' }}
+            al {{ resultado.fechaFin | date:'dd/MM/yyyy' }}
+          </span>
+        </div>
+
+        <div class="resultado-total">
+
+          <span>Total</span>
+          <strong>
+            {{ valorTotal(resultado) | number:'1.0-2' }}
+          </strong>
+
+        </div>
+
+      </div>
+
+      @if(resultado.tipoGrafico === TipoGrafico.INDICADOR){
+
+        <div class="indicador-grande">
+
+          <span>{{ resultado.nombre }}</span>
+
+          <strong>
+            {{ valorTotal(resultado) | number:'1.0-2' }}
+          </strong>
+
+        </div>
+
+      }
+      @else if(resultado.datos.length === 0){
+
+        <div class="estado-vacio">
+
+          <mat-icon>search_off</mat-icon>
+
+          <p>No hay datos para el período seleccionado.</p>
+
+        </div>
+
+      }
+      @else if(resultado.tipoGrafico === TipoGrafico.BARRAS){
+
+        <div class="grafico-container">
+
+          <canvas
+            baseChart
+            [data]="datosBarras"
+            [options]="opcionesBarras"
+            [type]="'bar'">
+          </canvas>
+
+        </div>
+
+      }
+      @else if(resultado.tipoGrafico === TipoGrafico.LINEAS){
+
+        <div class="grafico-container">
+
+          <canvas
+            baseChart
+            [data]="datosLineas"
+            [options]="opcionesLineas"
+            [type]="'line'">
+          </canvas>
+
+        </div>
+
+      }
+      @else if(resultado.tipoGrafico === TipoGrafico.DONA){
+
+        <div class="grafico-container grafico-dona">
+
+          <canvas
+            baseChart
+            [data]="datosDona"
+            [options]="opcionesDona"
+            [type]="'doughnut'">
+          </canvas>
+
+        </div>
+
+      }
+      @else if(resultado.tipoGrafico === TipoGrafico.TABLA){
+
+        <div class="tabla-contenedor">
+
+          <table>
+
+            <thead>
+              <tr>
+                <th>Elemento</th>
+                <th>Cantidad</th>
+              </tr>
+            </thead>
+
+            <tbody>
+
+              @for(dato of resultado.datos; track dato.clave){
+
+                <tr>
+
+                  <td>
+                    <span
+                      class="punto-color"
+                      [style.backgroundColor]="dato.colorHex">
+                    </span>
+
+                    {{ dato.etiqueta }}
+                  </td>
+
+                  <td>
+                    {{ valorDato(dato) | number:'1.0-2' }}
+                  </td>
+
+                </tr>
+
+              }
+
+            </tbody>
+
+          </table>
+
+        </div>
+
+      }
+
+      @if(resultado.datos.length > 0 &&
+          resultado.tipoGrafico !== TipoGrafico.TABLA &&
+          resultado.tipoGrafico !== TipoGrafico.INDICADOR){
+
+        <div class="leyenda-colores">
+
+          @for(dato of resultado.datos; track dato.clave){
+
+            <div class="leyenda-item">
+
+              <span
+                class="punto-color"
+                [style.backgroundColor]="dato.colorHex">
+              </span>
+
+              <span>{{ dato.etiqueta }}</span>
+
+              <strong>
+                {{ valorDato(dato) | number:'1.0-2' }}
+              </strong>
+
+            </div>
+
+          }
+
+        </div>
+
+      }
+
+    }
+
+
+@if(resultado; as resultadoActual){
+
+  @if(resultadoActual.dimension === Dimension.CATEGORIA_SERVICIO){
+
+    <div class="desglose-categorias">
+
+      <h4>Explorar servicios por categoría</h4>
+
+      <p>
+        Elegí una categoría para preparar una estadística
+        detallada de sus servicios.
+      </p>
+
+      <div class="desglose-botones">
+
+        @for(dato of resultadoActual.datos; track dato.clave){
+
+          <button
+            type="button"
+            class="btn-desglose"
+            (click)="desglosarCategoria(
+              dato.clave,
+              dato.etiqueta
+            )">
+
+            <span
+              class="punto-color"
+              [style.backgroundColor]="dato.colorHex">
+            </span>
+
+            {{ dato.etiqueta }}
+
+            <mat-icon>chevron_right</mat-icon>
+
+          </button>
+
+        }
+
+      </div>
+
+    </div>
+
+  }
+
+}
+
+
+    @else if(!ejecutando){
+
+      <div class="estado-vacio">
+
+        <mat-icon>analytics</mat-icon>
+
+        <h4>Seleccioná una estadística</h4>
+
+        <p>
+          Utilizá el botón Ver para explorar sus resultados.
+        </p>
+
+      </div>
+
+    }
+
+  </div>
+
+  </div>
+
+</section>

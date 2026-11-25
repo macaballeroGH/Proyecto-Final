@@ -1,19 +1,28 @@
 package com.example.beautymanager.Servicio.servicioImpl;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeSet;
 
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.example.beautymanager.Modelo.DTO.ActualizarProductoDTO;
+import com.example.beautymanager.Modelo.DTO.AumentoMasivoPreciosDTO;
 import com.example.beautymanager.Modelo.DTO.CrearProductoDTO;
+import com.example.beautymanager.Modelo.DTO.DetalleAumentoMasivoDTO;
 import com.example.beautymanager.Modelo.DTO.ObtenerProductoDTO;
 import com.example.beautymanager.Modelo.Entidad.ProductoEntity;
 import com.example.beautymanager.Modelo.Enums.CarpetaArchivoEnums;
 import com.example.beautymanager.Modelo.Enums.EstadoProductoEnums;
 import com.example.beautymanager.Repositorio.ProductoRepository;
 import com.example.beautymanager.Servicio.ArchivoService;
+import com.example.beautymanager.Servicio.AuditoriaService;
 import com.example.beautymanager.Servicio.ProductoService;
 import com.example.beautymanager.exception.BusinessException;
 
@@ -26,11 +35,16 @@ public class ProductoServiceImpl implements ProductoService {
 
     private final ArchivoService archivoService;
 
-    public ProductoServiceImpl(ProductoRepository productoRepository, ArchivoService archivoService){
+    private final AuditoriaService auditoriaService;
+
+
+    public ProductoServiceImpl(ProductoRepository productoRepository, ArchivoService archivoService, AuditoriaService auditoriaService){
 
         this.productoRepository = productoRepository;
 
         this.archivoService = archivoService;
+
+        this.auditoriaService = auditoriaService;
     }
 
     //======================
@@ -76,54 +90,185 @@ public class ProductoServiceImpl implements ProductoService {
             producto.setEstadoProducto(crearProducto.getEstado());
         }
 
-        return toMap(productoRepository.save(producto));
+        
+ProductoEntity guardado =
+    productoRepository.save(producto);
+
+auditoriaService.registrarCambioSesion(
+    "CREAR_PRODUCTO",
+    "producto",
+    guardado.getId(),
+    "Se creó el producto: " + guardado.getNombre(),
+    Map.of(),
+    datosAuditoriaProducto(guardado)
+);
+
+return toMap(guardado);
+
     }
 
     //======================
     //Actualizar
     //======================
+    @Transactional
     @Override
     public ObtenerProductoDTO actualizarProducto(Long id, ActualizarProductoDTO actualizarProducto) {
 
-        ProductoEntity producto = productoRepository.findById(id)
-                .orElseThrow(() -> new BusinessException("Producto no encontrado"));
+        //====================================
+        //Buscar producto
+        //====================================
 
-        if(actualizarProducto == null){
-            throw new BusinessException("Datos invalidos");
+        ProductoEntity producto = productoRepository
+            .findById(id)
+            .orElseThrow(() ->
+                new BusinessException(
+                    "Producto no encontrado"
+                )
+            );
+
+        //====================================
+        //Validar datos recibidos
+        //====================================
+
+        if (actualizarProducto == null) {
+
+            throw new BusinessException(
+                "Datos inválidos"
+            );
         }
 
-        if(actualizarProducto.getNombre() != null && !actualizarProducto.getNombre().isBlank()){
-            String nuevoNombre = actualizarProducto.getNombre().trim();
+        //====================================
+        //Guardar valores anteriores
+        //====================================
 
-            if(!producto.getNombre().equalsIgnoreCase(nuevoNombre) && productoRepository.existsByNombreIgnoreCase(nuevoNombre)){
-                throw new BusinessException("Ya existe un producto con ese nombre");
+        Map<String, Object> valoresAnteriores =
+            datosAuditoriaProducto(producto);
+
+        //====================================
+        //Actualizar nombre
+        //====================================
+
+        if (
+            actualizarProducto.getNombre() != null &&
+            !actualizarProducto.getNombre().isBlank()
+        ) {
+
+            String nuevoNombre =
+                actualizarProducto.getNombre().trim();
+
+            if (
+                !producto.getNombre()
+                    .equalsIgnoreCase(nuevoNombre) &&
+                productoRepository.existsByNombreIgnoreCase(
+                    nuevoNombre
+                )
+            ) {
+
+                throw new BusinessException(
+                    "Ya existe un producto con ese nombre"
+                );
             }
+
             producto.setNombre(nuevoNombre);
         }
 
-        if(actualizarProducto.getDescripcion() != null) {
-            producto.setDescripcion(actualizarProducto.getDescripcion().trim());
+        //====================================
+        //Actualizar descripción
+        //====================================
+
+        if (
+            actualizarProducto.getDescripcion() != null
+        ) {
+
+            producto.setDescripcion(
+                actualizarProducto.getDescripcion().trim()
+            );
         }
 
-        if(actualizarProducto.getPrecio() != null){
-            if(actualizarProducto.getPrecio().compareTo(BigDecimal.ZERO) <= 0){
-                throw new BusinessException("Precio invalido");
+        //====================================
+        //Actualizar precio
+        //====================================
+
+        if (
+            actualizarProducto.getPrecio() != null
+        ) {
+
+            if (
+                actualizarProducto.getPrecio()
+                    .compareTo(BigDecimal.ZERO) <= 0
+            ) {
+
+                throw new BusinessException(
+                    "Precio inválido"
+                );
             }
-            producto.setPrecio(actualizarProducto.getPrecio());
+
+            producto.setPrecio(
+                actualizarProducto.getPrecio()
+            );
         }
 
-        if(actualizarProducto.getStock() != null){
-            if(actualizarProducto.getStock() < 0){
-                throw new BusinessException("Stock invalido");
+        //====================================
+        //Actualizar stock
+        //====================================
+
+        if (
+            actualizarProducto.getStock() != null
+        ) {
+
+            if (
+                actualizarProducto.getStock() < 0
+            ) {
+
+                throw new BusinessException(
+                    "Stock inválido"
+                );
             }
-            producto.setStock(actualizarProducto.getStock());
+
+            producto.setStock(
+                actualizarProducto.getStock()
+            );
         }
 
-        if(actualizarProducto.getEstado() != null){
-            producto.setEstadoProducto(actualizarProducto.getEstado());
+        //====================================
+        //Actualizar estado
+        //====================================
+
+        if (
+            actualizarProducto.getEstado() != null
+        ) {
+
+            producto.setEstadoProducto(
+                actualizarProducto.getEstado()
+            );
         }
 
-        return toMap(productoRepository.save(producto));
+        //====================================
+        //Guardar producto actualizado
+        //====================================
+
+        ProductoEntity guardado =
+            productoRepository.save(producto);
+
+        //====================================
+        //Registrar auditoría
+        //====================================
+
+        auditoriaService.registrarCambioSesion(
+            "ACTUALIZAR_PRODUCTO",
+            "producto",
+            guardado.getId(),
+            "Se actualizó el producto: "
+                + guardado.getNombre(),
+            valoresAnteriores,
+            datosAuditoriaProducto(guardado)
+        );
+
+        //====================================
+        //Devolver producto actualizado
+        //====================================
+
+        return toMap(guardado);
     }
 
     //=======================
@@ -323,6 +468,343 @@ public class ProductoServiceImpl implements ProductoService {
         obtenerProductoDTO.setEstadoProducto(producto.getEstadoProducto());
 
         return obtenerProductoDTO;
+    }
+
+
+    //========================================
+    //Validar solicitud de aumento masivo
+    //========================================
+
+    private List<Long> validarAumentoMasivo(
+        AumentoMasivoPreciosDTO datos
+    ) {
+
+        if (
+            datos == null ||
+            datos.getPorcentaje() == null
+        ) {
+            throw new BusinessException(
+                "Ingresá un porcentaje de aumento"
+            );
+        }
+
+        BigDecimal porcentaje = datos.getPorcentaje();
+
+        if (
+            porcentaje.compareTo(BigDecimal.ZERO) <= 0 ||
+            porcentaje.compareTo(new BigDecimal("1000")) > 0
+        ) {
+            throw new BusinessException(
+                "El porcentaje debe ser mayor que cero y no superar 1000%"
+            );
+        }
+
+        if (
+            datos.getIdsProductos() == null ||
+            datos.getIdsProductos().isEmpty()
+        ) {
+            throw new BusinessException(
+                "Seleccioná al menos un producto"
+            );
+        }
+
+        TreeSet<Long> ids = new TreeSet<>();
+
+        for (Long id : datos.getIdsProductos()) {
+
+            if (id == null || id <= 0) {
+                throw new BusinessException(
+                    "La selección contiene un producto inválido"
+                );
+            }
+
+            if (!ids.add(id)) {
+                throw new BusinessException(
+                    "La selección contiene productos duplicados"
+                );
+            }
+        }
+
+        return new ArrayList<>(ids);
+    }
+
+    //========================================
+    //Calcular el nuevo precio
+    //========================================
+
+    private BigDecimal calcularPrecioAumentado(
+        BigDecimal precioActual,
+        BigDecimal porcentaje
+    ) {
+
+        if (
+            precioActual == null ||
+            precioActual.compareTo(BigDecimal.ZERO) <= 0
+        ) {
+            throw new BusinessException(
+                "Se encontró un producto con precio inválido"
+            );
+        }
+
+        BigDecimal factor =
+            new BigDecimal("100").add(porcentaje);
+
+        return precioActual
+            .multiply(factor)
+            .divide(
+                new BigDecimal("100"),
+                2,
+                RoundingMode.HALF_UP
+            );
+    }
+
+    //========================================
+    //Previsualizar sin modificar precios
+    //========================================
+
+    @Override
+    public List<DetalleAumentoMasivoDTO>
+        previsualizarAumentoMasivo(
+            AumentoMasivoPreciosDTO datos
+        ) {
+
+        List<Long> ids = validarAumentoMasivo(datos);
+
+        List<ProductoEntity> productos =
+            productoRepository.findAllById(ids);
+
+        if (productos.size() != ids.size()) {
+            throw new BusinessException(
+                "Uno o más productos ya no existen"
+            );
+        }
+
+        productos.sort(
+            Comparator.comparing(ProductoEntity::getId)
+        );
+
+        List<DetalleAumentoMasivoDTO> resultado =
+            new ArrayList<>();
+
+        for (ProductoEntity producto : productos) {
+
+            BigDecimal anterior = producto.getPrecio();
+
+            BigDecimal nuevo = calcularPrecioAumentado(
+                anterior,
+                datos.getPorcentaje()
+            );
+
+            resultado.add(
+                new DetalleAumentoMasivoDTO(
+                    producto.getId(),
+                    producto.getNombre(),
+                    anterior,
+                    nuevo
+                )
+            );
+        }
+
+        return resultado;
+    }
+
+    //========================================
+    //Aplicar aumento en una transacción
+    //========================================
+
+    @Override
+    @Transactional
+    public List<DetalleAumentoMasivoDTO>
+        aplicarAumentoMasivo(
+            AumentoMasivoPreciosDTO datos
+        ) {
+
+        List<Long> ids = validarAumentoMasivo(datos);
+
+        Map<Long, BigDecimal> preciosEsperados =
+            datos.getPreciosEsperados();
+
+        if (
+            preciosEsperados == null ||
+            preciosEsperados.size() != ids.size()
+        ) {
+            throw new BusinessException(
+                "Debés previsualizar los precios antes de confirmar"
+            );
+        }
+
+        List<ProductoEntity> productos =
+            new ArrayList<>();
+
+        List<DetalleAumentoMasivoDTO> resultado =
+            new ArrayList<>();
+
+        //====================================
+        //Guardar precios originales
+        //para la auditoría
+        //====================================
+
+        Map<Long, BigDecimal> preciosAnteriores =
+            new LinkedHashMap<>();
+
+        for (Long id : ids) {
+
+            //====================================
+            //Bloquear producto
+            //====================================
+
+            //Bloqueo de fila para evitar cambios
+            //simultáneos mientras se aplica el aumento.
+
+            ProductoEntity producto =
+                productoRepository
+                    .buscarPorIdConBloqueo(id)
+                    .orElseThrow(() -> new BusinessException(
+                        "Producto no encontrado: " + id
+                    ));
+
+            BigDecimal anterior = producto.getPrecio();
+
+            BigDecimal esperado = preciosEsperados.get(id);
+
+            //====================================
+            //Validar precio previsualizado
+            //====================================
+
+            if (
+                anterior == null ||
+                esperado == null ||
+                anterior.compareTo(esperado) != 0
+            ) {
+                throw new BusinessException(
+                    "El precio de " + producto.getNombre()
+                    + " cambió. Volvé a previsualizar el aumento."
+                );
+            }
+
+            //====================================
+            //Guardar precio anterior
+            //====================================
+
+            preciosAnteriores.put(
+                producto.getId(),
+                anterior
+            );
+
+            //====================================
+            //Calcular nuevo precio
+            //====================================
+
+            BigDecimal nuevo = calcularPrecioAumentado(
+                anterior,
+                datos.getPorcentaje()
+            );
+
+            producto.setPrecio(nuevo);
+
+            productos.add(producto);
+
+            resultado.add(
+                new DetalleAumentoMasivoDTO(
+                    producto.getId(),
+                    producto.getNombre(),
+                    anterior,
+                    nuevo
+                )
+            );
+        }
+
+        //====================================
+        //Guardar modificaciones
+        //====================================
+
+        //Todas las modificaciones se guardan
+        //dentro de la misma transacción.
+
+        productoRepository.saveAll(productos);
+
+        //====================================
+        //Registrar auditoría de cada producto
+        //====================================
+
+        for (ProductoEntity producto : productos) {
+
+            BigDecimal precioAnterior =
+                preciosAnteriores.get(producto.getId());
+
+            BigDecimal precioNuevo =
+                producto.getPrecio();
+
+            //No registrar modificaciones
+            //cuando el precio permanece igual.
+
+            if (
+                precioAnterior == null ||
+                precioNuevo == null ||
+                precioAnterior.compareTo(precioNuevo) == 0
+            ) {
+                continue;
+            }
+
+            //====================================
+            //Auditar aumento aplicado
+            //====================================
+
+            auditoriaService.registrarCambioSesion(
+                "ACTUALIZAR_PRECIO_MASIVO",
+                "producto",
+                producto.getId(),
+                "Se aplicó un aumento masivo del "
+                    + datos.getPorcentaje().toPlainString()
+                    + "% al producto: "
+                    + producto.getNombre(),
+                Map.of(
+                    "precio", precioAnterior
+                ),
+                Map.of(
+                    "precio", precioNuevo,
+                    "porcentajeAplicado",
+                    datos.getPorcentaje()
+                )
+            );
+        }
+
+        //====================================
+        //Devolver resultados
+        //====================================
+
+        return resultado;
+    }
+
+
+    //========================================
+    //Datos auditables del producto
+    //========================================
+
+    private Map<String, Object> datosAuditoriaProducto(
+        ProductoEntity producto
+    ) {
+
+        Map<String, Object> datos =
+            new LinkedHashMap<>();
+
+        datos.put("nombre", producto.getNombre());
+
+        datos.put(
+            "descripcion",
+            producto.getDescripcion()
+        );
+
+        datos.put("precio", producto.getPrecio());
+
+        datos.put("stock", producto.getStock());
+
+        datos.put(
+            "estado",
+            producto.getEstadoProducto()
+        );
+
+        return datos;
     }
 
 }

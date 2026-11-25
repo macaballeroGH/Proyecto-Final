@@ -9,6 +9,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ActualizarProducto } from '../../../core/models/actualizar-producto';
 import { CrearProducto } from '../../../core/models/crear-producto';
 import { CurrencyPipe } from '@angular/common';
+import { DetalleAumentoMasivo } from '../../../core/models/detalle-aumento-masivo';
+import { AumentoMasivoPrecios } from '../../../core/models/aumento-masivo-precios';
 
 @Component({
   selector: 'app-tienda',
@@ -40,6 +42,35 @@ export class TiendaAdmin implements OnInit {
   filtroEstado: 'TODOS' | EstadoProducto = 'TODOS';
 
   mostrarFormulario = false;
+
+
+  //========================================
+  //Aumento masivo de precios
+  //========================================
+
+  mostrarAumentoMasivo = false;
+
+  porcentajeAumento: number | null = null;
+
+  alcanceAumento: 'TODOS' | 'FILTRADOS' = 'FILTRADOS';
+
+  previsualizandoAumento = false;
+
+  aplicandoAumento = false;
+
+  errorAumento = '';
+
+  previsualizacionAumento: DetalleAumentoMasivo[] = [];
+
+  solicitudPrevisualizada: AumentoMasivoPrecios | null = null;
+
+  get cantidadProductosParaAumento(): number {
+
+    return this.alcanceAumento === 'TODOS'
+      ? this.productos.length
+      : this.productosFiltrados.length;
+  }
+
 
   modoEdicion = false;
 
@@ -638,4 +669,217 @@ export class TiendaAdmin implements OnInit {
 
     this.mensajeError = '';
   }
+
+
+  //========================================
+  //Abrir aumento masivo
+  //========================================
+
+  abrirAumentoMasivo(): void {
+
+    if (this.productos.length === 0) {
+      return;
+    }
+
+    this.mostrarAumentoMasivo = true;
+    this.porcentajeAumento = null;
+    this.alcanceAumento = 'FILTRADOS';
+
+    this.invalidarPrevisualizacion();
+    this.limpiarMensajes();
+  }
+
+  //========================================
+  //Invalidar vista previa al cambiar datos
+  //========================================
+
+  invalidarPrevisualizacion(): void {
+
+    this.previsualizacionAumento = [];
+    this.solicitudPrevisualizada = null;
+    this.errorAumento = '';
+  }
+
+  //========================================
+  //Cerrar panel
+  //========================================
+
+  cerrarAumentoMasivo(): void {
+
+    if (
+      this.previsualizandoAumento ||
+      this.aplicandoAumento
+    ) {
+      return;
+    }
+
+    this.mostrarAumentoMasivo = false;
+    this.invalidarPrevisualizacion();
+  }
+
+  //========================================
+  //Obtener IDs de los productos afectados
+  //========================================
+
+  private obtenerIdsParaAumento(): number[] {
+
+    const seleccionados =
+      this.alcanceAumento === 'TODOS'
+        ? this.productos
+        : this.productosFiltrados;
+
+    return seleccionados.map(
+      producto => producto.idProducto
+    );
+  }
+
+  //========================================
+  //Previsualizar aumento
+  //========================================
+
+  previsualizarAumentoMasivo(): void {
+
+    this.invalidarPrevisualizacion();
+
+    const porcentaje = this.porcentajeAumento;
+
+    if (
+      porcentaje === null ||
+      !Number.isFinite(porcentaje) ||
+      porcentaje <= 0 ||
+      porcentaje > 1000
+    ) {
+
+      this.errorAumento =
+        'Ingresá un porcentaje mayor que cero y no superior a 1000.';
+
+      return;
+    }
+
+    const idsProductos = this.obtenerIdsParaAumento();
+
+    if (idsProductos.length === 0) {
+
+      this.errorAumento =
+        'No hay productos para actualizar con el filtro seleccionado.';
+
+      return;
+    }
+
+    const solicitud: AumentoMasivoPrecios = {
+      porcentaje,
+      idsProductos
+    };
+
+    this.previsualizandoAumento = true;
+
+    this.productoService
+      .previsualizarAumentoMasivo(solicitud)
+      .pipe(
+        finalize(() => {
+          this.previsualizandoAumento = false;
+          this.cdr.detectChanges();
+        })
+      )
+      .subscribe({
+
+        next: (detalles) => {
+
+          this.previsualizacionAumento = detalles;
+          this.solicitudPrevisualizada = solicitud;
+
+          this.cdr.detectChanges();
+        },
+
+        error: (error: HttpErrorResponse) => {
+
+          console.error(
+            'Error al previsualizar el aumento:',
+            error
+          );
+
+          this.errorAumento =
+            typeof error.error?.message === 'string'
+              ? error.error.message
+              : 'No se pudo calcular el aumento.';
+
+          this.cdr.detectChanges();
+        }
+      });
+  }
+
+  //========================================
+  //Confirmar aumento
+  //========================================
+
+  confirmarAumentoMasivo(): void {
+
+    if (
+      this.aplicandoAumento ||
+      this.previsualizandoAumento ||
+      !this.solicitudPrevisualizada ||
+      this.previsualizacionAumento.length === 0
+    ) {
+      return;
+    }
+
+    const preciosEsperados: Record<number, number> = {};
+
+    for (const detalle of this.previsualizacionAumento) {
+
+      preciosEsperados[detalle.idProducto] =
+        detalle.precioAnterior;
+    }
+
+    const solicitud: AumentoMasivoPrecios = {
+
+      ...this.solicitudPrevisualizada,
+
+      preciosEsperados
+    };
+
+    this.aplicandoAumento = true;
+    this.errorAumento = '';
+
+    this.productoService
+      .aplicarAumentoMasivo(solicitud)
+      .pipe(
+        finalize(() => {
+          this.aplicandoAumento = false;
+          this.cdr.detectChanges();
+        })
+      )
+      .subscribe({
+
+        next: (detalles) => {
+
+          this.mostrarAumentoMasivo = false;
+
+          this.invalidarPrevisualizacion();
+
+          this.cargarProductos();
+
+          this.mensajeExito =
+            `Se actualizaron los precios de ${detalles.length} productos.`;
+
+          this.cdr.detectChanges();
+        },
+
+        error: (error: HttpErrorResponse) => {
+
+          console.error(
+            'Error al aplicar el aumento:',
+            error
+          );
+
+          this.errorAumento =
+            typeof error.error?.message === 'string'
+              ? error.error.message
+              : 'No se pudieron actualizar los precios.';
+
+          this.cdr.detectChanges();
+        }
+      });
+  }
+
 }

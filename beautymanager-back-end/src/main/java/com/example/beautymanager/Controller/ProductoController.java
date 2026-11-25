@@ -17,7 +17,9 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.example.beautymanager.Modelo.DTO.ActualizarProductoDTO;
+import com.example.beautymanager.Modelo.DTO.AumentoMasivoPreciosDTO;
 import com.example.beautymanager.Modelo.DTO.CrearProductoDTO;
+import com.example.beautymanager.Modelo.DTO.DetalleAumentoMasivoDTO;
 import com.example.beautymanager.Modelo.DTO.ObtenerProductoDTO;
 import com.example.beautymanager.Servicio.ProductoService;
 
@@ -117,4 +119,36 @@ public class ProductoController {
 
         return ResponseEntity.ok("Stock aumentado correctamente");
     }
+
+
+    //========================================
+    //Previsualizar aumento masivo de precios
+    //========================================
+
+    @PostMapping("/precios/previsualizar")
+    public ResponseEntity<List<DetalleAumentoMasivoDTO>>
+        previsualizarAumentoMasivo(
+            @RequestBody AumentoMasivoPreciosDTO datos
+        ) {
+
+        return ResponseEntity.ok(
+            productoService.previsualizarAumentoMasivo(datos)
+        );
+    }
+
+    //========================================
+    //Confirmar aumento masivo de precios
+    //========================================
+
+    @PostMapping("/precios/aplicar")
+    public ResponseEntity<List<DetalleAumentoMasivoDTO>>
+        aplicarAumentoMasivo(
+            @RequestBody AumentoMasivoPreciosDTO datos
+        ) {
+
+        return ResponseEntity.ok(
+            productoService.aplicarAumentoMasivo(datos)
+        );
+    }
+
 }

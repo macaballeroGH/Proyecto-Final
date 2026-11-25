@@ -9,51 +9,89 @@ import { ObtenerTipoGasto } from '../models/obtener-tipo-gasto';
 @Injectable({
   providedIn: 'root',
 })
-export class TipoGasto {
+export class TipoGastoService {
 
   private apiUrl = 'http://localhost:8080/tipo-gasto';
 
-  constructor(private http: HttpClient) {}
+    constructor(private http: HttpClient) {}
 
-  crearTipoGasto(tipoGasto: CrearTipoGasto): Observable<ObtenerTipoGasto> {
-    return this.http.post<ObtenerTipoGasto>(`${this.apiUrl}/crear`, tipoGasto);
-  }
+    crearTipoGasto(
+        datos: CrearTipoGasto
+    ): Observable<ObtenerTipoGasto> {
 
-  actualizarTipoGasto(id: number, tipoGasto: ActualizarTipoGasto): Observable<ObtenerTipoGasto> {
-    return this.http.put<ObtenerTipoGasto>(`${this.apiUrl}/actualizar/${id}`, tipoGasto);
-  }
+        return this.http.post<ObtenerTipoGasto>(
+            `${this.apiUrl}/crear`,
+            datos
+        );
+    }
 
-  eliminarTipoGasto(id: number): Observable<string> {
-    return this.http.delete(`${this.apiUrl}/eliminar/${id}`, { responseType: 'text' });
-  }
+    actualizarTipoGasto(
+        id: number,
+        datos: ActualizarTipoGasto
+    ): Observable<ObtenerTipoGasto> {
 
-  buscarPorId(id: number): Observable<ObtenerTipoGasto> {
-    return this.http.get<ObtenerTipoGasto>(`${this.apiUrl}/id/${id}`);
-  }
+        return this.http.put<ObtenerTipoGasto>(
+            `${this.apiUrl}/actualizar/${id}`,
+            datos
+        );
+    }
 
-  listarTodos(): Observable<ObtenerTipoGasto[]> {
-    return this.http.get<ObtenerTipoGasto[]>(`${this.apiUrl}/listar`);
-  }
+    eliminarTipoGasto(id: number): Observable<string> {
 
-  listarOrdenados(): Observable<ObtenerTipoGasto[]> {
-    return this.http.get<ObtenerTipoGasto[]>(`${this.apiUrl}/listar-ordenados`);
-  }
+        return this.http.delete(
+            `${this.apiUrl}/eliminar/${id}`,
+            { responseType: 'text' }
+        );
+    }
 
-  buscarPorNombre(nombre: string): Observable<ObtenerTipoGasto[]> {
-    return this.http.get<ObtenerTipoGasto[]>(`${this.apiUrl}/nombre/${encodeURIComponent(nombre)}`);
-  }
+    buscarPorId(id: number): Observable<ObtenerTipoGasto> {
 
-  buscarPorDescripcion(descripcion: string): Observable<ObtenerTipoGasto[]> {
+        return this.http.get<ObtenerTipoGasto>(
+            `${this.apiUrl}/id/${id}`
+        );
+    }
 
-    const params = new HttpParams().set('descripcion', descripcion);
+    listarTodos(): Observable<ObtenerTipoGasto[]> {
 
-    return this.http.get<ObtenerTipoGasto[]>(`${this.apiUrl}/descripcion`, { params });
-  }
+        return this.http.get<ObtenerTipoGasto[]>(
+            `${this.apiUrl}/listar`
+        );
+    }
 
-  existePorNombre(nombre: string): Observable<boolean> {
+    listarOrdenados(): Observable<ObtenerTipoGasto[]> {
 
-    const params = new HttpParams().set('nombre', nombre);
+        return this.http.get<ObtenerTipoGasto[]>(
+            `${this.apiUrl}/listar-ordenados`
+        );
+    }
 
-    return this.http.get<boolean>(`${this.apiUrl}/existe`, { params });
-  }
+    buscarPorNombre(nombre: string): Observable<ObtenerTipoGasto[]> {
+
+        return this.http.get<ObtenerTipoGasto[]>(
+            `${this.apiUrl}/nombre/${encodeURIComponent(nombre)}`
+        );
+    }
+
+    buscarPorDescripcion(
+        descripcion: string
+    ): Observable<ObtenerTipoGasto[]> {
+
+        const params = new HttpParams()
+            .set('descripcion', descripcion);
+
+        return this.http.get<ObtenerTipoGasto[]>(
+            `${this.apiUrl}/descripcion`,
+            { params }
+        );
+    }
+
+    existePorNombre(nombre: string): Observable<boolean> {
+
+        const params = new HttpParams().set('nombre', nombre);
+
+        return this.http.get<boolean>(
+            `${this.apiUrl}/existe`,
+            { params }
+        );
+    }
 }

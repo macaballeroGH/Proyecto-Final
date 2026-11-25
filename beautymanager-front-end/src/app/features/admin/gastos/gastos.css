@@ -1,9 +1,4 @@
 /* =========================================================
-   BEAUTYMANAGER - ADMINISTRADORA
-   GESTIÓN DE GASTOS
-   ========================================================= */
-
-/* =========================================================
    VARIABLES Y BASE
    ========================================================= */
 
@@ -547,6 +542,79 @@
 
     border-top: 1px solid var(--bm-borde);
 }
+
+
+/* =========================================
+   ACCIONES DEL ENCABEZADO
+   ========================================= */
+
+.gastos-acciones-header {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.btn-gestionar-tipos-gasto {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+
+    min-height: 43px;
+    padding: 10px 16px;
+
+    background: var(--bm-boton-secundario);
+    color: var(--bm-texto-principal);
+
+    border: 1px solid var(--bm-borde);
+    border-radius: 10px;
+
+    font-size: 0.84rem;
+    font-weight: 600;
+    line-height: 1.35;
+    text-decoration: none;
+    white-space: nowrap;
+
+    cursor: pointer;
+
+    transition:
+        background-color 0.2s ease,
+        border-color 0.2s ease,
+        color 0.2s ease;
+}
+
+.btn-gestionar-tipos-gasto mat-icon {
+    width: 19px;
+    height: 19px;
+    font-size: 19px;
+}
+
+.btn-gestionar-tipos-gasto:hover {
+    background: var(--bm-fondo-secundario);
+    color: var(--bm-boton-principal);
+    border-color: var(--bm-interactivo);
+}
+
+.btn-gestionar-tipos-gasto:focus-visible {
+    outline: 2px solid var(--bm-interactivo);
+    outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+
+    .gastos-acciones-header {
+        width: 100%;
+        justify-content: stretch;
+    }
+
+    .btn-gestionar-tipos-gasto,
+    .gastos-acciones-header .btn-registrar-gasto {
+        flex: 1;
+    }
+}
+
 
 /* =========================================================
    LISTADO

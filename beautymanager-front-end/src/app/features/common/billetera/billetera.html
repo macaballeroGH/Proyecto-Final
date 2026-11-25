@@ -22,6 +22,18 @@
 
     </section>
 
+    @if (mensajeRecarga) {
+
+    <div class="mensaje-recarga-exito" role="status">
+
+        <mat-icon>check_circle</mat-icon>
+
+        <span>{{ mensajeRecarga }}</span>
+
+    </div>
+
+}
+
     <!-- =====================================
          RESUMEN DE BILLETERA
     ====================================== -->
@@ -349,7 +361,7 @@
                     </span>
 
                     <h2 id="titulo-recarga">
-                        Agregar saldo
+                        Recargar billetera
                     </h2>
 
                 </div>
@@ -367,45 +379,202 @@
 
             </div>
 
-            <div class="modal-body">
+           
+<div class="modal-body">
 
-                <label for="montoRecarga">
-                    ¿Cuánto querés agregar?
-                </label>
+    <!-- =====================================
+         CUENTA BANCARIA SIMULADA
+    ====================================== -->
 
-                <div class="input-monto">
+    @if (cargandoCuentaBancaria()) {
 
-                    <span>$</span>
+        <div class="estado-carga">
+            Consultando cuenta bancaria simulada...
+        </div>
 
-                    <input
-                        id="montoRecarga"
-                        type="number"
-                        min="1"
-                        max="1000000"
-                        step="0.01"
-                        [(ngModel)]="montoRecarga"
-                        [disabled]="recargandoSaldo"
-                        placeholder="0,00">
+    } @else if (errorCuentaBancaria()) {
 
-                </div>
+        <div class="estado-error-banco">
 
-                <span class="ayuda-monto">
-                    Mínimo $1 · Máximo $1.000.000
+            <mat-icon>error_outline</mat-icon>
+
+            <span>
+                {{ errorCuentaBancaria() }}
+            </span>
+
+            <button
+                type="button"
+                (click)="cargarCuentaBancaria()"
+            >
+                Reintentar
+            </button>
+
+        </div>
+
+    } @else if (cuentaBancaria()) {
+
+        <div class="tarjeta-bancaria-demo">
+
+            <div class="tarjeta-demo-encabezado">
+
+                <span>
+                    BEAUTYMANAGER · DEMO
                 </span>
 
-                @if (errorRecarga) {
-
-                    <p
-                        class="error-recarga"
-                        role="alert">
-
-                        {{ errorRecarga }}
-
-                    </p>
-
-                }
+                <mat-icon>credit_card</mat-icon>
 
             </div>
+
+            <div class="tarjeta-demo-numero">
+                •••• •••• •••• {{ obtenerUltimosDigitosCuenta() }}
+            </div>
+
+            <div class="tarjeta-demo-pie">
+
+                <div>
+                    <span class="tarjeta-demo-etiqueta">
+                        CUENTA SIMULADA
+                    </span>
+
+                    <span>
+                        N.º {{ cuentaBancaria()?.idCuenta }}
+                    </span>
+                </div>
+
+                <mat-icon>account_balance</mat-icon>
+
+            </div>
+
+        </div>
+
+        <!-- SALDO DE ORIGEN -->
+
+        <div class="saldo-bancario-demo">
+
+            <div>
+
+                <span>
+                    Disponible para recargar
+                </span>
+
+                <strong>
+                    {{
+                        cuentaBancaria()?.saldo
+                        | currency:'ARS':'symbol':'1.2-2':'es-AR'
+                    }}
+                </strong>
+
+            </div>
+
+            <mat-icon>account_balance_wallet</mat-icon>
+
+        </div>
+
+    }
+
+    <!-- =====================================
+         IMPORTE A TRANSFERIR
+    ====================================== -->
+
+    <label for="montoRecarga">
+        ¿Cuánto querés transferir a tu billetera?
+    </label>
+
+    <div class="input-monto">
+
+        <span>$</span>
+
+        <input
+            id="montoRecarga"
+            type="number"
+            [min]="montoMinimo"
+            [max]="montoMaximo"
+            step="0.01"
+            [(ngModel)]="montoRecarga"
+            (ngModelChange)="alCambiarMontoRecarga()"
+            [disabled]="
+                recargandoSaldo ||
+                cargandoCuentaBancaria() ||
+                !cuentaBancaria()
+            "
+            placeholder="0,00"
+        >
+
+    </div>
+
+    <span class="ayuda-monto">
+        Mínimo $1 · Máximo $1.000.000
+    </span>
+
+    <!-- =====================================
+         RESUMEN DE TRANSFERENCIA
+    ====================================== -->
+
+    @if (
+        montoRecarga !== null &&
+        montoRecarga > 0 &&
+        cuentaBancaria()
+    ) {
+
+        <div class="resumen-transferencia-demo">
+
+            <div>
+
+                <span>
+                    Débito de cuenta simulada
+                </span>
+
+                <strong>
+                    -{{
+                        montoRecarga
+                        | currency:'ARS':'symbol':'1.2-2':'es-AR'
+                    }}
+                </strong>
+
+            </div>
+
+            <div>
+
+                <span>
+                    Crédito en BeautyManager
+                </span>
+
+                <strong class="transferencia-credito">
+                    +{{
+                        montoRecarga
+                        | currency:'ARS':'symbol':'1.2-2':'es-AR'
+                    }}
+                </strong>
+
+            </div>
+
+        </div>
+
+    }
+
+    <p class="aviso-banco-demo">
+
+        <mat-icon>info_outline</mat-icon>
+
+        Esta operación utiliza dinero ficticio
+        y no realiza cargos bancarios reales.
+
+    </p>
+
+    <!-- =====================================
+         ERRORES
+    ====================================== -->
+
+    @if (errorRecarga) {
+
+        <p class="error-recarga" role="alert">
+            {{ errorRecarga }}
+        </p>
+
+    }
+
+</div>
+
 
             <div class="modal-acciones">
 
@@ -419,23 +588,30 @@
 
                 </button>
 
-                <button
-                    type="button"
-                    class="boton-confirmar"
-                    (click)="recargarSaldo()"
-                    [disabled]="recargandoSaldo">
+                
+<button
+    type="button"
+    class="boton-confirmar"
+    (click)="recargarSaldo()"
+    [disabled]="
+        recargandoSaldo ||
+        cargandoCuentaBancaria() ||
+        !cuentaBancaria()
+    "
+>
 
-                    @if (recargandoSaldo) {
+    @if (recargandoSaldo) {
 
-                        Procesando...
+        Procesando...
 
-                    } @else {
+    } @else {
 
-                        Agregar saldo
+        Confirmar recarga
 
-                    }
+    }
 
-                </button>
+</button>
+
 
             </div>
 

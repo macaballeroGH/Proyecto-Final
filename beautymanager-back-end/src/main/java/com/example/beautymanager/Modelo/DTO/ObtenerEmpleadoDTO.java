@@ -14,7 +14,9 @@ public class ObtenerEmpleadoDTO {
 
     private Long idEmpleado;
 
+    //========================
     //Usuario
+    //========================
     private Long idUsuario;
     private String nombre;
     private String apellido;
@@ -23,10 +25,19 @@ public class ObtenerEmpleadoDTO {
     private String fotoPerfil;
     private EstadoUsuarioEnums estadoUsuario;
 
+    //========================
     //Empleado
+    //========================
+
+    //Temporal: compatibilidad
     private EspecialidadEmpleadoEnums especialidad;
+
+    //Nuevas especialidades asignadas
+    private List<ObtenerEspecialidadDTO> especialidades;
+
     private LocalDateTime fechaAlta;
     private LocalDateTime fechaBaja;
     private EstadoEmpleadoEnums estadoEmpleado;
+
     private List<CrearHorarioEmpleadoDTO> horarios;
 }

@@ -18,7 +18,13 @@ public class ActualizarMovimientoFinanzasDTO {
     private TipoMovimientoEnums tipoMovimiento;
     private String descripcion;
     private EstadoMovimientoEnums estado;
-    private TipoGastoEnums nombreGasto;
-    private Long idCompra;
     private MetodoPagoEnums metodoPago;
+
+    //Tipo de gasto anterior
+    private TipoGastoEnums nombreGasto;
+
+    //Tipo de gasto dinámico
+    private Long idTipoGasto;
+
+    private Long idCompra;
 }

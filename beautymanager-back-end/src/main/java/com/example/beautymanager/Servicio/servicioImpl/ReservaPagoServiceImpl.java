@@ -23,6 +23,7 @@ import com.example.beautymanager.Modelo.Enums.EstadoMovimientoEnums;
 import com.example.beautymanager.Modelo.Enums.EstadoPagoEnums;
 import com.example.beautymanager.Modelo.Enums.EstadoUsuarioEnums;
 import com.example.beautymanager.Modelo.Enums.MetodoPagoEnums;
+import com.example.beautymanager.Modelo.Enums.OrigenCobroEnums;
 import com.example.beautymanager.Modelo.Enums.TipoMovimientoEnums;
 import com.example.beautymanager.Repositorio.ClienteRepository;
 import com.example.beautymanager.Repositorio.MovimientoFinanzasRepository;
@@ -304,9 +305,9 @@ public class ReservaPagoServiceImpl implements ReservaPagoService {
                 );
             }
 
-            if(turno.getFechaHoraInicio().isAfter(ahora.plusDays(3))){
+            if(turno.getFechaHoraInicio().isAfter(ahora.plusMonths(18))){
                 throw new BusinessException(
-                    "No se permiten reservas con mas de tres dias de anticipacion"
+                    "No se permiten reservas con mas de 18 meses de anticipacion"
                 );
             }
         }
@@ -378,12 +379,18 @@ public class ReservaPagoServiceImpl implements ReservaPagoService {
         //==========================
         for(TurnoEntity turno : turnos){
 
+            
             PagoEntity pago = new PagoEntity();
 
             pago.setTurno(turno);
             pago.setMonto(turno.getPrecioTotal());
+
             pago.setMetodoPago(MetodoPagoEnums.BILLETERA);
+
+            pago.setOrigenCobro(OrigenCobroEnums.TRANSFERENCIA_ADMIN);
+
             pago.setEstado(EstadoPagoEnums.PAGADO);
+
 
             PagoEntity pagoGuardado = pagoRepository.save(pago);
 

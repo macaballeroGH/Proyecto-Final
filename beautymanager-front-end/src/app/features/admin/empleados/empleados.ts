@@ -1,14 +1,17 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DatePipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { EmpleadoService } from '../../../core/services/empleado';
 import { Empleado } from '../../../core/models/empleado';
 import { CrearEmpleado } from '../../../core/models/crear-empleado';
 import { ActualizarEmpleado } from '../../../core/models/actualizar-empleado';
-import { EspecialidadEmpleado } from '../../../core/enums/especialidadEmpleado';
 import { EstadoEmpleado } from '../../../core/enums/estadoEmpleado';
 import { HorarioEmpleado } from '../../../core/models/horario-empleado';
+import { EspecialidadService } from '../../../core/services/especialidad';
+import { Especialidad } from '../../../core/models/obtener-especialidad';
+import { EstadoEspecialidad } from '../../../core/enums/estadoEspecialidad';
 import { CrearHorarioEmpleado } from '../../../core/models/crear-horario-empleado';
 import { HorarioFormulario } from '../../../core/models/horario-formulario';
 import { HorarioEmpleadoService } from '../../../core/services/horario-empleado';
@@ -16,7 +19,7 @@ import { HorarioEmpleadoService } from '../../../core/services/horario-empleado'
 @Component({
   selector: 'app-empleados',
   standalone: true,
-  imports: [ReactiveFormsModule, FormsModule, DatePipe, MatIconModule],
+  imports: [ReactiveFormsModule, FormsModule, DatePipe, MatIconModule, RouterLink],
   templateUrl: './empleados.html',
   styleUrl: './empleados.css',
 })
@@ -34,12 +37,12 @@ export class Empleados implements OnInit {
 
   textoBusqueda = '';
 
-  especialidadFiltro: EspecialidadEmpleado | '' = '';
+  especialidadFiltro: number | '' = '';
   estadoFiltro: EstadoEmpleado | '' = '';
 
   fotosConError = new Set<number>();
 
-  especialidadFiltroTemporal: EspecialidadEmpleado | '' = '';
+  especialidadFiltroTemporal: number | '' = '';
   estadoFiltroTemporal: EstadoEmpleado | '' = '';
 
   campoOrden: | 'nombre' | 'especialidad' | 'estadoEmpleado' | 'fechaAlta' | 'telefono' | '' = '';
@@ -48,8 +51,16 @@ export class Empleados implements OnInit {
   paginaActual = 1;
   empleadosPorPagina = 10;
 
-  especialidades = Object.values(EspecialidadEmpleado);
+  especialidades: Especialidad[] = [];
+
+  cargandoEspecialidades = false;
+  errorEspecialidades = '';
+
   estados = Object.values(EstadoEmpleado);
+
+  get especialidadesActivas(): Especialidad[] {
+    return this.especialidades.filter(especialidad => especialidad.estado === EstadoEspecialidad.ACTIVO);
+  }
 
   menuEmpleadoAbierto: number | null = null;
 
@@ -81,7 +92,11 @@ export class Empleados implements OnInit {
     { numero: 6, nombre: 'Sabado' },
   ];
 
-  constructor(private empleadoService: EmpleadoService, private horarioEmpleadoService: HorarioEmpleadoService, private fb: FormBuilder, private cdr: ChangeDetectorRef) {
+  constructor(private empleadoService: EmpleadoService,
+    private especialidadService: EspecialidadService,
+    private horarioEmpleadoService: HorarioEmpleadoService,
+    private fb: FormBuilder,
+    private cdr: ChangeDetectorRef) {
 
     this.formularioNuevoEmpleado = this.fb.group({
 
@@ -110,24 +125,64 @@ export class Empleados implements OnInit {
         [Validators.required, Validators.minLength(8), Validators.maxLength(10)]
       ],
 
-      especialidad: [
-        '',
-        Validators.required
-      ]
+      especialidadesIds: this.fb.control<number[]>(
+        [],
+        {
+          nonNullable: true,
+          validators: [Validators.required]
+        }
+      )
     });
 
     this.formularioEditarEmpleado = this.fb.group({
-
-      especialidad: [
-        '',
-        Validators.required
-      ]
+    especialidadesIds: this.fb.control<number[]>(
+        [],
+        {
+          nonNullable: true,
+          validators: [Validators.required]
+        }
+      )
     });
   }
 
   ngOnInit(): void {
+
+    this.cargarEspecialidades();
+
     this.cargarEmpleados();
   }
+
+  cargarEspecialidades(): void {
+
+    this.cargandoEspecialidades = true;
+    this.errorEspecialidades = '';
+
+    this.especialidadService.listarTodas().subscribe({
+
+        next: (especialidades) => {
+
+            this.especialidades = especialidades;
+
+            this.cargandoEspecialidades = false;
+
+            this.cdr.detectChanges();
+        },
+
+        error: (error) => {
+
+            console.error(
+                'Error al cargar especialidades:', error
+            );
+
+            this.errorEspecialidades =
+                'No se pudieron cargar las especialidades.';
+
+            this.cargandoEspecialidades = false;
+
+            this.cdr.detectChanges();
+        }
+    });
+}
 
   cargarEmpleados(): void {
 
@@ -262,7 +317,11 @@ export class Empleados implements OnInit {
 
     return empleados.filter(empleado => {
 
-      const coincideEspecialidad = !this.especialidadFiltro || empleado.especialidad === this.especialidadFiltro;
+      const coincideEspecialidad =
+    !this.especialidadFiltro ||
+    (empleado.especialidades ?? []).some(
+        especialidad => especialidad.id === this.especialidadFiltro
+    );
 
       const coincideEstado = !this.estadoFiltro || empleado.estadoEmpleado === this.estadoFiltro;
 
@@ -326,10 +385,9 @@ registrarErrorFoto(idEmpleado: number): void {
         break;
 
         case 'especialidad':
-          valorA = a.especialidad?.toString().toLowerCase() ?? '';
-
-          valorB = b.especialidad?.toString().toLowerCase() ?? '';
-        break;
+    valorA = this.obtenerEspecialidadesTexto(a).toLowerCase();
+    valorB = this.obtenerEspecialidadesTexto(b).toLowerCase();
+break;
 
         case 'estadoEmpleado':
           valorA = a.estadoEmpleado?.toString().toLowerCase() ?? '';
@@ -528,7 +586,7 @@ registrarErrorFoto(idEmpleado: number): void {
       email: '',
       password: '',
       telefono: '',
-      especialidad: ''
+      especialidadesIds: []
     });
 
     this.modalActivo = 'nuevo';
@@ -663,8 +721,15 @@ registrarErrorFoto(idEmpleado: number): void {
 
     this.formularioEditarEmpleado.reset();
 
+    const idsEspecialidades = (empleado.especialidades ?? [])
+        .filter(
+            especialidad =>
+                especialidad.estado === EstadoEspecialidad.ACTIVO
+        )
+        .map(especialidad => especialidad.id);
+
     this.formularioEditarEmpleado.patchValue({
-      especialidad: empleado.especialidad
+        especialidadesIds: idsEspecialidades
     });
 
     this.cerrarMenuEmpleado();
@@ -738,6 +803,52 @@ registrarErrorFoto(idEmpleado: number): void {
       }
     });
   }
+
+
+especialidadSeleccionada(
+    formulario: FormGroup,
+    idEspecialidad: number
+): boolean {
+
+    const ids: number[] =
+        formulario.get('especialidadesIds')?.value ?? [];
+
+    return ids.includes(idEspecialidad);
+}
+
+
+//===================================
+// Marcar o desmarcar especialidades
+//===================================
+alternarEspecialidad(
+    formulario: FormGroup,
+    idEspecialidad: number,
+    seleccionada: boolean
+): void {
+
+    const control = formulario.get('especialidadesIds');
+
+    if (!control) {
+        return;
+    }
+
+    const actuales: number[] = control.value ?? [];
+
+    const nuevas = new Set(actuales);
+
+    if (seleccionada) {
+        nuevas.add(idEspecialidad);
+    } else {
+        nuevas.delete(idEspecialidad);
+    }
+
+    control.setValue([...nuevas]);
+
+    control.markAsDirty();
+    control.markAsTouched();
+    control.updateValueAndValidity();
+}
+
 
   cancelarConfirmacionEdicion(): void {
     this.confirmacionActiva = null;
@@ -889,9 +1000,27 @@ registrarErrorFoto(idEmpleado: number): void {
     }
   }
 
-  obtenerNombreEspecialidad(especialidad: EspecialidadEmpleado): string {
-    return especialidad.replaceAll('_', ' ').toLowerCase().replace(/\b\w/g, letra => letra.toUpperCase());
-  }
+  obtenerNombreEspecialidad(idEspecialidad: number | ''): string {
+
+    return this.especialidades.find(
+        especialidad => especialidad.id === idEspecialidad
+    )?.nombre ?? 'Desconocida';
+}
+
+obtenerEspecialidadesTexto(empleado: Empleado): string {
+
+    const especialidades = empleado.especialidades ?? [];
+
+    if (especialidades.length === 0) {
+        return empleado.especialidad?.replaceAll('_', ' ') ??
+            'Sin especialidades';
+    }
+
+    return especialidades
+        .map(especialidad => especialidad.nombre)
+        .sort((a, b) => a.localeCompare(b, 'es'))
+        .join(', ');
+}
 
   campoNuevoEmpleadoInvalido(campo: string): boolean {
 
@@ -931,8 +1060,8 @@ registrarErrorFoto(idEmpleado: number): void {
     return this.formularioNuevoEmpleado.get('telefono');
   }
 
-  get especialidadNuevoEmpleado() {
-    return this.formularioNuevoEmpleado.get('especialidad');
+  get especialidadesNuevoEmpleado() {
+    return this.formularioNuevoEmpleado.get('especialidadesIds');
   }
 
   get hayEmpleados(): boolean {

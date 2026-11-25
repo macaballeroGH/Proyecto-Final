@@ -1,0 +1,660 @@
+
+<div class="motivos-container">
+
+  <!-- ======================================
+       ENCABEZADO
+  ====================================== -->
+
+  <header class="motivos-header">
+
+    <div class="header-informacion">
+
+      <a
+        routerLink="/admin/gastos"
+        class="btn-volver"
+      >
+        <mat-icon>arrow_back</mat-icon>
+        Volver a gastos
+      </a>
+
+      <div class="header-titulo">
+        <h1>Motivos de reintegro</h1>
+
+        <p>
+          Administrá los motivos y las políticas
+          aplicables a las devoluciones de dinero.
+        </p>
+      </div>
+
+    </div>
+
+    <button
+      type="button"
+      class="btn-crear"
+      (click)="abrirCreacion()"
+    >
+      <mat-icon>add</mat-icon>
+      Nuevo motivo
+    </button>
+
+  </header>
+
+
+  <!-- ======================================
+       MENSAJES
+  ====================================== -->
+
+  @if (mensajeExito) {
+
+    <div class="mensaje-exito" role="status">
+      <mat-icon>check_circle</mat-icon>
+      <span>{{ mensajeExito }}</span>
+    </div>
+
+  }
+
+  @if (error) {
+
+    <div class="mensaje-error" role="alert">
+      <mat-icon>error_outline</mat-icon>
+      <span>{{ error }}</span>
+    </div>
+
+  }
+
+
+  <!-- ======================================
+       TARJETAS RESUMEN
+  ====================================== -->
+
+  <section class="motivos-resumen">
+
+    <div class="resumen-card">
+
+      <div class="resumen-icono total">
+        <mat-icon>receipt_long</mat-icon>
+      </div>
+
+      <div class="resumen-informacion">
+        <span class="resumen-etiqueta">
+          Total de motivos
+        </span>
+
+        <strong class="resumen-valor">
+          {{ cantidadTotal }}
+        </strong>
+      </div>
+
+    </div>
+
+    <div class="resumen-card">
+
+      <div class="resumen-icono activos">
+        <mat-icon>check_circle_outline</mat-icon>
+      </div>
+
+      <div class="resumen-informacion">
+        <span class="resumen-etiqueta">
+          Motivos activos
+        </span>
+
+        <strong class="resumen-valor">
+          {{ cantidadActivos }}
+        </strong>
+      </div>
+
+    </div>
+
+    <div class="resumen-card">
+
+      <div class="resumen-icono inactivos">
+        <mat-icon>block</mat-icon>
+      </div>
+
+      <div class="resumen-informacion">
+        <span class="resumen-etiqueta">
+          Motivos inactivos
+        </span>
+
+        <strong class="resumen-valor">
+          {{ cantidadInactivos }}
+        </strong>
+      </div>
+
+    </div>
+
+  </section>
+
+
+  <!-- ======================================
+       LISTADO
+  ====================================== -->
+
+  <section class="motivos-listado">
+
+    <div class="listado-encabezado">
+
+      <div class="listado-titulo">
+
+        <h2>Motivos registrados</h2>
+
+        <span class="contador-resultados">
+          {{ motivosFiltrados.length }} resultados
+        </span>
+
+      </div>
+
+      <div class="listado-filtros">
+
+        <div class="buscador">
+
+          <mat-icon>search</mat-icon>
+
+          <input
+            type="search"
+            name="buscarMotivo"
+            [(ngModel)]="textoBusqueda"
+            placeholder="Buscar motivo..."
+            aria-label="Buscar motivos de reintegro"
+          />
+
+        </div>
+
+        <select
+          name="filtroEstado"
+          [(ngModel)]="filtroEstado"
+          class="selector-estado"
+          aria-label="Filtrar motivos por estado"
+        >
+          <option [ngValue]="'TODOS'">
+            Todos los estados
+          </option>
+
+          <option [ngValue]="EstadoMotivoReintegro.ACTIVO">
+            Activos
+          </option>
+
+          <option [ngValue]="EstadoMotivoReintegro.INACTIVO">
+            Inactivos
+          </option>
+        </select>
+
+      </div>
+
+    </div>
+
+
+    <!-- ======================================
+         ESTADO DE CARGA
+    ====================================== -->
+
+    @if (cargando) {
+
+      <div class="estado-vacio">
+
+        <mat-icon>hourglass_empty</mat-icon>
+
+        <h3>Cargando motivos...</h3>
+
+        <p>
+          Estamos consultando los motivos registrados.
+        </p>
+
+      </div>
+
+    }
+
+    @else if (motivosFiltrados.length === 0) {
+
+      <div class="estado-vacio">
+
+        <mat-icon>search_off</mat-icon>
+
+        <h3>No se encontraron motivos</h3>
+
+        <p>
+          Todavía no hay motivos registrados
+          o ninguno coincide con los filtros.
+        </p>
+
+        @if (motivos.length === 0) {
+
+          <button
+            type="button"
+            class="btn-crear-vacio"
+            (click)="abrirCreacion()"
+          >
+            <mat-icon>add</mat-icon>
+            Crear primer motivo
+          </button>
+
+        }
+
+      </div>
+
+    }
+
+    @else {
+
+      <div class="tabla-contenedor">
+
+        <table class="tabla-motivos">
+
+          <thead>
+            <tr>
+              <th>Motivo</th>
+              <th>Descripción</th>
+              <th>Política asociada</th>
+              <th>Estado</th>
+              <th class="columna-acciones">Acciones</th>
+            </tr>
+          </thead>
+
+          <tbody>
+
+            @for (
+              motivo of motivosFiltrados;
+              track motivo.idMotivoReintegro
+            ) {
+
+              <tr>
+
+                <td>
+                  <span class="motivo-nombre">
+                    {{ motivo.nombre }}
+                  </span>
+                </td>
+
+                <td>
+                  <span class="motivo-descripcion">
+                    {{ motivo.descripcion || 'Sin descripción' }}
+                  </span>
+                </td>
+
+                <td>
+                  <span class="politica-etiqueta">
+                    {{ obtenerNombrePolitica(motivo.causaBase) }}
+                  </span>
+                </td>
+
+                <td>
+
+                  <span
+                    class="estado-badge"
+                    [class.estado-activo]="motivo.estado === EstadoMotivoReintegro.ACTIVO"
+                    [class.estado-inactivo]="motivo.estado === EstadoMotivoReintegro.INACTIVO"
+                  >
+                    <span class="estado-punto"></span>
+
+                    {{
+                      motivo.estado === EstadoMotivoReintegro.ACTIVO
+                        ? 'Activo'
+                        : 'Inactivo'
+                    }}
+                  </span>
+
+                </td>
+
+                <td>
+
+                  <div class="acciones-tabla">
+
+                    <button
+                      type="button"
+                      class="btn-accion btn-editar"
+                      (click)="abrirEdicion(motivo)"
+                      [attr.aria-label]="'Editar ' + motivo.nombre"
+                      title="Editar motivo"
+                    >
+                      <mat-icon>edit</mat-icon>
+                    </button>
+
+                    <button
+                      type="button"
+                      class="btn-accion"
+                      [class.btn-desactivar]="motivo.estado === EstadoMotivoReintegro.ACTIVO"
+                      [class.btn-activar]="motivo.estado === EstadoMotivoReintegro.INACTIVO"
+                      (click)="solicitarCambioEstado(motivo)"
+                      [attr.aria-label]="
+                        (motivo.estado === EstadoMotivoReintegro.ACTIVO
+                          ? 'Desactivar '
+                          : 'Activar ') + motivo.nombre
+                      "
+                      [title]="
+                        motivo.estado === EstadoMotivoReintegro.ACTIVO
+                          ? 'Desactivar motivo'
+                          : 'Activar motivo'
+                      "
+                    >
+
+                      @if (motivo.estado === EstadoMotivoReintegro.ACTIVO) {
+                        <mat-icon>block</mat-icon>
+                      } @else {
+                        <mat-icon>check_circle</mat-icon>
+                      }
+
+                    </button>
+
+                  </div>
+
+                </td>
+
+              </tr>
+
+            }
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+    }
+
+  </section>
+
+</div>
+
+
+<!-- ======================================
+     MODAL CREAR / EDITAR
+====================================== -->
+
+@if (mostrarFormulario) {
+
+  <div class="modal-overlay">
+
+    <section
+      class="modal-contenido"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titulo-formulario-motivo"
+    >
+
+      <header class="modal-header">
+
+        <div>
+
+          <span class="modal-subtitulo">
+            ADMINISTRACIÓN
+          </span>
+
+          <h2 id="titulo-formulario-motivo">
+            {{
+              modoEdicion
+                ? 'Editar motivo'
+                : 'Nuevo motivo de reintegro'
+            }}
+          </h2>
+
+          <p>
+            Configurá la información y la política
+            económica asociada al motivo.
+          </p>
+
+        </div>
+
+        <button
+          type="button"
+          class="btn-cerrar-modal"
+          (click)="cerrarFormulario()"
+          [disabled]="guardando"
+          aria-label="Cerrar formulario"
+        >
+          <mat-icon>close</mat-icon>
+        </button>
+
+      </header>
+
+
+      <form
+        class="modal-formulario"
+        #motivoForm="ngForm"
+        (ngSubmit)="guardarMotivo()"
+      >
+
+        <div class="campo-formulario">
+
+          <label for="nombreMotivo">
+            Nombre del motivo
+            <span class="campo-obligatorio">*</span>
+          </label>
+
+          <input
+            id="nombreMotivo"
+            type="text"
+            name="nombreMotivo"
+            [(ngModel)]="formulario.nombre"
+            maxlength="150"
+            required
+            placeholder="Ej.: Corte de electricidad"
+            [disabled]="guardando"
+          />
+
+        </div>
+
+
+        <div class="campo-formulario">
+
+          <label for="descripcionMotivo">
+            Descripción
+          </label>
+
+          <textarea
+            id="descripcionMotivo"
+            name="descripcionMotivo"
+            [(ngModel)]="formulario.descripcion"
+            maxlength="1000"
+            rows="4"
+            placeholder="Explicá cuándo corresponde este motivo..."
+            [disabled]="guardando"
+          ></textarea>
+
+          <span class="campo-ayuda">
+            Opcional. Máximo 1000 caracteres.
+          </span>
+
+        </div>
+
+
+        <div class="campo-formulario">
+
+          <label for="politicaMotivo">
+            Política de reintegro
+            <span class="campo-obligatorio">*</span>
+          </label>
+
+          <select
+            id="politicaMotivo"
+            name="politicaMotivo"
+            [(ngModel)]="formulario.causaBase"
+            required
+            [disabled]="guardando"
+          >
+
+            @for (
+              causa of causasDisponibles;
+              track causa.valor
+            ) {
+
+              <option [ngValue]="causa.valor">
+                {{ causa.etiqueta }}
+              </option>
+
+            }
+
+          </select>
+
+          <span class="campo-ayuda">
+            La política determina las condiciones
+            de devolución aplicables a este motivo.
+          </span>
+
+        </div>
+
+
+        @if (errorFormulario) {
+
+          <div class="mensaje-error" role="alert">
+
+            <mat-icon>error_outline</mat-icon>
+
+            <span>{{ errorFormulario }}</span>
+
+          </div>
+
+        }
+
+
+        <footer class="modal-acciones">
+
+          <button
+            type="button"
+            class="btn-cancelar"
+            (click)="cerrarFormulario()"
+            [disabled]="guardando"
+          >
+            Cancelar
+          </button>
+
+          <button
+            type="submit"
+            class="btn-guardar"
+            [disabled]="guardando || motivoForm.invalid"
+          >
+
+            @if (guardando) {
+
+              <mat-icon>hourglass_empty</mat-icon>
+              Guardando...
+
+            } @else {
+
+              <mat-icon>save</mat-icon>
+
+              {{
+                modoEdicion
+                  ? 'Guardar cambios'
+                  : 'Crear motivo'
+              }}
+
+            }
+
+          </button>
+
+        </footer>
+
+      </form>
+
+    </section>
+
+  </div>
+
+}
+
+
+<!-- ======================================
+     MODAL CONFIRMAR CAMBIO DE ESTADO
+====================================== -->
+
+@if (motivoPendiente) {
+
+  <div class="modal-overlay">
+
+    <section
+      class="modal-contenido modal-confirmacion"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="titulo-confirmacion-motivo"
+      aria-describedby="descripcion-confirmacion-motivo"
+    >
+
+      <div class="confirmacion-icono">
+
+        @if (
+          motivoPendiente.estado === EstadoMotivoReintegro.ACTIVO
+        ) {
+
+          <mat-icon>block</mat-icon>
+
+        } @else {
+
+          <mat-icon>check_circle_outline</mat-icon>
+
+        }
+
+      </div>
+
+      <h2 id="titulo-confirmacion-motivo">
+
+        {{
+          motivoPendiente.estado === EstadoMotivoReintegro.ACTIVO
+            ? '¿Desactivar motivo?'
+            : '¿Activar motivo?'
+        }}
+
+      </h2>
+
+      <p id="descripcion-confirmacion-motivo">
+
+        @if (
+          motivoPendiente.estado === EstadoMotivoReintegro.ACTIVO
+        ) {
+
+          El motivo
+          <strong>{{ motivoPendiente.nombre }}</strong>
+          dejará de estar disponible para nuevas operaciones.
+
+          Su información histórica se conservará.
+
+        } @else {
+
+          El motivo
+          <strong>{{ motivoPendiente.nombre }}</strong>
+          volverá a estar disponible para nuevas operaciones.
+
+        }
+
+      </p>
+
+      <div class="modal-acciones">
+
+        <button
+          type="button"
+          class="btn-cancelar"
+          (click)="cancelarCambioEstado()"
+          [disabled]="guardando"
+        >
+          Cancelar
+        </button>
+
+        <button
+          type="button"
+          class="btn-guardar"
+          (click)="confirmarCambioEstado()"
+          [disabled]="guardando"
+        >
+
+          @if (guardando) {
+
+            Guardando...
+
+          } @else {
+
+            {{
+              motivoPendiente.estado === EstadoMotivoReintegro.ACTIVO
+                ? 'Desactivar'
+                : 'Activar'
+            }}
+
+          }
+
+        </button>
+
+      </div>
+
+    </section>
+
+  </div>
+
+}

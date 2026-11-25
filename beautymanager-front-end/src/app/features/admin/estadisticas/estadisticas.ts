@@ -9,10 +9,12 @@ import { FiltoEstadisticas } from '../../../core/models/filtro-estadisticas';
 import { ObtenerEstadisticas } from '../../../core/models/obtener-estadisticas';
 import { TipoPeriodoEstadistica } from '../../../core/enums/tipoPeriodoEstadistica';
 import { ColoresGraficosEstadisticas, ColorIngresosEstadisticas, ColorIngresosFondoEstadisticas, ColorTurnosEstadisticas, ColorSinDatosEstadisticas } from '../../../core/config/estadisticas-graficos';
+import { ConstructorEstadisticas } from '../constructor-estadisticas/constructor-estadisticas';
+
 
 @Component({
   selector: 'app-estadisticas',
-  imports: [FormsModule, BaseChartDirective, DecimalPipe],
+  imports: [FormsModule, BaseChartDirective, DecimalPipe, ConstructorEstadisticas],
   templateUrl: './estadisticas.html',
   styleUrl: './estadisticas.css',
 })
@@ -23,6 +25,8 @@ export class Estadisticas implements OnInit {
   cargando = false;
 
   error = false;
+
+  vistaActiva: 'resumen' | 'personalizadas' = 'resumen';
 
   filtro: FiltoEstadisticas = {fechaInicio: '', fechaFin: '', tipoPeriodo: TipoPeriodoEstadistica.MES, comparar: false};
 
@@ -89,7 +93,7 @@ export class Estadisticas implements OnInit {
     maintainAspectRatio: false,
     plugins: {
       legend: {
-        display: true,
+        display: false,
         position: 'bottom',
         labels: {
           filter: (legendItem) => {
@@ -119,7 +123,7 @@ export class Estadisticas implements OnInit {
     maintainAspectRatio: false,
     plugins: {
       legend: {
-        display: true,
+        display: false,
         position: 'bottom',
         labels: {
           filter: (legendItem) => {
@@ -226,6 +230,13 @@ export class Estadisticas implements OnInit {
       case TipoPeriodoEstadistica.PERSONALIZADO:
         break;
     }
+  }
+
+  obtenerColorRanking(indice: number): string {
+
+    return ColoresGraficosEstadisticas[
+      indice % ColoresGraficosEstadisticas.length
+    ];
   }
 
   private establecerSemana(fechaBase: Date): void {
@@ -393,7 +404,9 @@ export class Estadisticas implements OnInit {
           {
             data: [1],
 
-            backgroundColor: [ColorSinDatosEstadisticas],
+            backgroundColor: servicios.map(
+  (_, indice) => this.obtenerColorRanking(indice)
+),
 
             hoverBackgroundColor: [ColorSinDatosEstadisticas]
           }
@@ -433,7 +446,9 @@ export class Estadisticas implements OnInit {
           {
             data: [1],
 
-            backgroundColor: [ColorSinDatosEstadisticas],
+            backgroundColor: productos.map(
+  (_, indice) => this.obtenerColorRanking(indice)
+),
 
             hoverBackgroundColor: [ColorSinDatosEstadisticas]
           }

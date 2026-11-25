@@ -6,9 +6,10 @@ import { MatIconModule } from '@angular/material/icon';
 import { Router } from '@angular/router';
 
 import { CategoriaServicioService } from '../../../core/services/categoria-servicio';
-
 import { ObtenerCategoriaServicio } from '../../../core/models/obtener-categoria-servicio';
-
+import { EspecialidadService } from '../../../core/services/especialidad';
+import { Especialidad } from '../../../core/models/obtener-especialidad';
+import { EstadoEspecialidad } from '../../../core/enums/estadoEspecialidad';
 import { CrearCategoriaServicio } from '../../../core/models/crear-categoria-servicio';
 import { ActualizarCategoriaServicio } from '../../../core/models/actualizar-categoria-servicio';
 import { EstadoCategoriaServicio } from '../../../core/enums/estadoCategoriaServicio';
@@ -25,6 +26,18 @@ export class CategoriaAdmin implements OnInit {
   categorias: ObtenerCategoriaServicio[] = [];
 
   categoriasFiltradas: ObtenerCategoriaServicio[] = [];
+
+  especialidades: Especialidad[] = [];
+
+  cargandoEspecialidades = false;
+
+  errorEspecialidades = '';
+
+  get especialidadesActivas(): Especialidad[] {
+    return this.especialidades.filter(
+        especialidad => especialidad.estado === EstadoEspecialidad.ACTIVO
+    );
+  }
 
   cargandoCategorias: boolean = false;
 
@@ -63,7 +76,8 @@ export class CategoriaAdmin implements OnInit {
   formularioCategoria: CrearCategoriaServicio = {
     nombreCategoria: '',
     descripcion: '',
-    estado: EstadoCategoriaServicio.ACTIVA
+    estado: EstadoCategoriaServicio.ACTIVA,
+    especialidadesIds: []
   };
 
   menuAccionesId: number | null = null;
@@ -78,10 +92,57 @@ export class CategoriaAdmin implements OnInit {
 
   errorEstado: string = '';
 
-  constructor(private categoriaServicioService: CategoriaServicioService, private router: Router, private cdr: ChangeDetectorRef) {}
+  constructor(
+    private categoriaServicioService: CategoriaServicioService,
+    private especialidadService: EspecialidadService,
+    private router: Router,
+    private cdr: ChangeDetectorRef
+) {}
 
   ngOnInit(): void {
+
+    this.cargarEspecialidades();
+
     this.cargarCategorias();
+  }
+
+  cargarEspecialidades(): void {
+
+    this.cargandoEspecialidades = true;
+    this.errorEspecialidades = '';
+
+    this.especialidadService.listarTodas().subscribe({
+
+        next: (especialidades) => {
+
+            this.especialidades = [...especialidades].sort(
+                (a, b) => a.nombre.localeCompare(
+                    b.nombre,
+                    'es',
+                    { sensitivity: 'base' }
+                )
+            );
+
+            this.cargandoEspecialidades = false;
+
+            this.cdr.detectChanges();
+        },
+
+        error: (error) => {
+
+            console.error(
+                'Error al cargar especialidades:',
+                error
+            );
+
+            this.errorEspecialidades =
+                'No se pudieron cargar las especialidades.';
+
+            this.cargandoEspecialidades = false;
+
+            this.cdr.detectChanges();
+        }
+    });
   }
 
   cargarCategorias(): void {
@@ -200,11 +261,46 @@ export class CategoriaAdmin implements OnInit {
     this.formularioCategoria = {
       nombreCategoria: '',
       descripcion: '',
-      estado: EstadoCategoriaServicio.ACTIVA
+      estado: EstadoCategoriaServicio.ACTIVA,
+      especialidadesIds: []
     };
 
     this.mostrarFormulario = true;
   }
+
+//========================================
+//Comprobar si está seleccionada
+//========================================
+especialidadSeleccionada(idEspecialidad: number): boolean {
+
+    return (
+        this.formularioCategoria.especialidadesIds ?? []
+    ).includes(idEspecialidad);
+}
+
+
+//========================================
+//Seleccionar o quitar especialidad
+//========================================
+alternarEspecialidad(
+    idEspecialidad: number,
+    seleccionada: boolean
+): void {
+
+    const actuales =
+        this.formularioCategoria.especialidadesIds ?? [];
+
+    const ids = new Set(actuales);
+
+    if (seleccionada) {
+        ids.add(idEspecialidad);
+    } else {
+        ids.delete(idEspecialidad);
+    }
+
+    this.formularioCategoria.especialidadesIds = [...ids];
+}
+
 
   abrirEditarCategoria(categoria: ObtenerCategoriaServicio): void {
 
@@ -221,7 +317,9 @@ export class CategoriaAdmin implements OnInit {
     this.formularioCategoria = {
       nombreCategoria: categoria.nombreCategoria,
       descripcion: categoria.descripcion ?? '',
-      estado: categoria.estado
+      estado: categoria.estado,
+
+      especialidadesIds: (categoria.especialidades ?? []).filter(especialidad => especialidad.estado === EstadoEspecialidad.ACTIVO).map(especialidad => especialidad.id)
     };
 
     this.mostrarFormulario = true;
@@ -241,7 +339,14 @@ export class CategoriaAdmin implements OnInit {
   }
 
   formularioValido(): boolean {
-    return (this.formularioCategoria.nombreCategoria.trim().length > 0 && !this.guardandoCategoria);
+
+    return (
+        this.formularioCategoria.nombreCategoria.trim().length > 0 &&
+        (this.formularioCategoria.especialidadesIds?.length ?? 0) > 0 &&
+        !this.guardandoCategoria &&
+        !this.cargandoEspecialidades &&
+        !this.errorEspecialidades
+    );
   }
 
   guardarCategoria(): void {
@@ -251,10 +356,14 @@ export class CategoriaAdmin implements OnInit {
     }
 
     const datos: CrearCategoriaServicio = {
-      nombreCategoria: this.formularioCategoria.nombreCategoria.trim(),
-      descripcion: this.formularioCategoria.descripcion.trim(),
-      estado: this.formularioCategoria.estado
-    };
+    nombreCategoria: this.formularioCategoria.nombreCategoria.trim(),
+    descripcion: this.formularioCategoria.descripcion.trim(),
+    estado: this.formularioCategoria.estado,
+
+    especialidadesIds: [
+        ...(this.formularioCategoria.especialidadesIds ?? [])
+    ]
+};
 
     this.guardandoCategoria = true;
 

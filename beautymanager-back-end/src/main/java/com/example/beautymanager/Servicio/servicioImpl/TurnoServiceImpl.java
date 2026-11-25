@@ -7,6 +7,8 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 
 import org.springframework.stereotype.Service;
 
@@ -24,6 +26,8 @@ import com.example.beautymanager.Modelo.Entidad.ServicioEntity;
 import com.example.beautymanager.Modelo.Entidad.TurnoEntity;
 import com.example.beautymanager.Modelo.Entidad.TurnoServicioEntity;
 import com.example.beautymanager.Modelo.Entidad.UsuarioEntity;
+import com.example.beautymanager.Modelo.Enums.CausaReintegroEnums;
+import com.example.beautymanager.Modelo.Enums.EstadoCategoriaServicioEnums;
 import com.example.beautymanager.Modelo.Enums.EstadoEmpleadoEnums;
 import com.example.beautymanager.Modelo.Enums.EstadoReprogramacionEnums;
 import com.example.beautymanager.Modelo.Enums.EstadoServicioEnums;
@@ -35,17 +39,20 @@ import com.example.beautymanager.Repositorio.ClienteRepository;
 import com.example.beautymanager.Repositorio.EmpleadoRepository;
 import com.example.beautymanager.Repositorio.HistorialTratamientoRepository;
 import com.example.beautymanager.Repositorio.HorarioEmpleadoRepository;
-import com.example.beautymanager.Repositorio.PagoRepository;
 import com.example.beautymanager.Repositorio.ReprogramacionTurnoRepository;
 import com.example.beautymanager.Repositorio.ServicioRepository;
 import com.example.beautymanager.Repositorio.TurnoRepository;
 import com.example.beautymanager.Repositorio.UsuarioRepository;
+import com.example.beautymanager.Servicio.CierreLocalService;
 import com.example.beautymanager.Servicio.NotificacionService;
 import com.example.beautymanager.Servicio.RecordatorioService;
+import com.example.beautymanager.Servicio.ReintegroAutomaticoService;
 import com.example.beautymanager.Servicio.TurnoService;
 import com.example.beautymanager.exception.BusinessException;
+import com.example.beautymanager.utils.CompatibilidadServicio;
 import com.example.beautymanager.utils.HorarioAtencion;
 
+import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
 
 @Service
@@ -58,8 +65,6 @@ public class TurnoServiceImpl implements TurnoService {
    private final EmpleadoRepository empleadoRepository;
 
    private final ServicioRepository servicioRepository;
-
-   private final PagoRepository pagoRepository;
 
    private final UsuarioRepository usuarioRepository;
 
@@ -75,8 +80,13 @@ public class TurnoServiceImpl implements TurnoService {
 
     private final HistorialTratamientoRepository historialTratamientoRepository;
 
+    private final ReintegroAutomaticoService reintegroAutomaticoService;
 
-   public TurnoServiceImpl(TurnoRepository turnoRepository, ClienteRepository clienteRepository, EmpleadoRepository empleadoRepository, ServicioRepository servicioRepository, UsuarioRepository usuarioRepository, PagoRepository pagoRepository, HorarioEmpleadoRepository horarioEmpleadoRepository, BloqueoAgendaRepository bloqueoAgendaRepository, ReprogramacionTurnoRepository reprogramacionTurnoRepository, RecordatorioService recordatorioService, NotificacionService notificacionService, HistorialTratamientoRepository historialTratamientoRepository){
+    private final CierreLocalService cierreLocalService;
+
+    private final EntityManager entityManager;
+
+   public TurnoServiceImpl(TurnoRepository turnoRepository, ClienteRepository clienteRepository, EmpleadoRepository empleadoRepository, ServicioRepository servicioRepository, UsuarioRepository usuarioRepository, HorarioEmpleadoRepository horarioEmpleadoRepository, BloqueoAgendaRepository bloqueoAgendaRepository, ReprogramacionTurnoRepository reprogramacionTurnoRepository, RecordatorioService recordatorioService, NotificacionService notificacionService, HistorialTratamientoRepository historialTratamientoRepository, CierreLocalService cierreLocalService, ReintegroAutomaticoService reintegroAutomaticoService, EntityManager entityManager){
 
     this.turnoRepository = turnoRepository;
 
@@ -87,8 +97,6 @@ public class TurnoServiceImpl implements TurnoService {
     this.servicioRepository = servicioRepository;
 
     this.usuarioRepository = usuarioRepository;
-
-    this.pagoRepository = pagoRepository;
 
     this.horarioEmpleadoRepository = horarioEmpleadoRepository;
 
@@ -101,7 +109,195 @@ public class TurnoServiceImpl implements TurnoService {
     this.notificacionService = notificacionService;
 
     this.historialTratamientoRepository = historialTratamientoRepository;
+
+    this.cierreLocalService = cierreLocalService;
+
+    this.reintegroAutomaticoService = reintegroAutomaticoService;
+
+    this.entityManager = entityManager;
    }
+
+
+//========================================
+//Bloquear clienta y turno
+//para operaciones de estado
+//========================================
+
+private TurnoEntity bloquearTurnoParaOperacion(
+        Long idTurno,
+        Long idClienteEsperado) {
+
+    if (idTurno == null || idTurno <= 0) {
+        throw new BusinessException(
+            "El identificador del turno es inválido"
+        );
+    }
+
+    //====================================
+    //Identificar clienta del turno
+    //====================================
+
+    Long idCliente = turnoRepository
+        .buscarIdClientePorTurno(idTurno)
+        .orElseThrow(() ->
+            new BusinessException("Turno no encontrado")
+        );
+
+    //====================================
+    //Validar pertenencia cuando corresponda
+    //====================================
+
+    if (
+        idClienteEsperado != null &&
+        !idClienteEsperado.equals(idCliente)
+    ) {
+        throw new BusinessException(
+            "No tenés permiso para modificar este turno"
+        );
+    }
+
+    //====================================
+    //Bloquear clienta
+    //====================================
+
+    clienteRepository.bloquearParaReserva(idCliente)
+        .orElseThrow(() ->
+            new BusinessException("Clienta no encontrada")
+        );
+
+    //====================================
+    //Bloquear turno
+    //====================================
+
+    TurnoEntity turno = turnoRepository
+        .buscarPorIdConBloqueo(idTurno)
+        .orElseThrow(() ->
+            new BusinessException("Turno no encontrado")
+        );
+
+    //====================================
+    //Comprobar asociación
+    //====================================
+
+    if (
+        turno.getCliente() == null ||
+        !idCliente.equals(turno.getCliente().getId())
+    ) {
+        throw new BusinessException(
+            "La clienta asociada al turno cambió"
+        );
+    }
+
+    return turno;
+}
+
+
+//========================================
+//Bloquear clienta, empleadas y turno
+//para operaciones sobre la agenda
+//========================================
+
+private TurnoEntity bloquearTurnoConEmpleadas(
+        Long idTurno,
+        Long idEmpleadaAdicional) {
+
+    if (idTurno == null || idTurno <= 0) {
+        throw new BusinessException(
+            "El identificador del turno es inválido"
+        );
+    }
+
+    //====================================
+    //Identificar clienta y empleada
+    //====================================
+
+    Long idCliente = turnoRepository
+        .buscarIdClientePorTurno(idTurno)
+        .orElseThrow(() ->
+            new BusinessException("Turno no encontrado")
+        );
+
+    Long idEmpleadaOriginal = turnoRepository
+        .buscarIdEmpleadoPorTurno(idTurno)
+        .orElseThrow(() ->
+            new BusinessException(
+                "El turno no tiene una empleada asignada"
+            )
+        );
+
+    //====================================
+    //Bloquear clienta
+    //====================================
+
+    clienteRepository.bloquearParaReserva(idCliente)
+        .orElseThrow(() ->
+            new BusinessException("Clienta no encontrada")
+        );
+
+    //====================================
+    //Reunir empleadas sin duplicados
+    //y ordenar sus identificadores
+    //====================================
+
+    Set<Long> idsEmpleadas = new TreeSet<>();
+
+    idsEmpleadas.add(idEmpleadaOriginal);
+
+    if (idEmpleadaAdicional != null) {
+        idsEmpleadas.add(idEmpleadaAdicional);
+    }
+
+    //====================================
+    //Bloquear empleadas
+    //====================================
+
+    for (Long idEmpleada : idsEmpleadas) {
+
+        empleadoRepository.bloquearParaReserva(idEmpleada)
+            .orElseThrow(() ->
+                new BusinessException(
+                    "Empleada no encontrada: " + idEmpleada
+                )
+            );
+    }
+
+    //====================================
+    //Bloquear turno
+    //====================================
+
+    TurnoEntity turno = turnoRepository
+        .buscarPorIdConBloqueo(idTurno)
+        .orElseThrow(() ->
+            new BusinessException("Turno no encontrado")
+        );
+
+    //====================================
+    //Comprobar asociaciones actuales
+    //====================================
+
+    if (
+        turno.getCliente() == null ||
+        !idCliente.equals(turno.getCliente().getId())
+    ) {
+        throw new BusinessException(
+            "La clienta asociada al turno cambió"
+        );
+    }
+
+    if (
+        turno.getEmpleado() == null ||
+        !idEmpleadaOriginal.equals(
+            turno.getEmpleado().getId()
+        )
+    ) {
+        throw new BusinessException(
+            "La empleada asignada al turno cambió"
+        );
+    }
+
+    return turno;
+}
+
 
    //=====================
    //Crear turno
@@ -176,6 +372,21 @@ public class TurnoServiceImpl implements TurnoService {
             throw new BusinessException("El servicio no esta activo: " + servicio.getNombre());
         }
 
+
+//========================================
+//Validar que la categoría esté activa
+//========================================
+if (servicio.getCategoria() == null ||
+        servicio.getCategoria().getEstado() != EstadoCategoriaServicioEnums.ACTIVA) {
+
+    throw new BusinessException(
+        "No se puede reservar el servicio "
+        + servicio.getNombre()
+        + " porque su categoría está inactiva"
+    );
+}
+
+
         if(servicio.getDuracionMinutos() == null || servicio.getDuracionMinutos() <= 0){
             throw new BusinessException("El servicio tiene una duracion invalida: " + servicio.getNombre());
         }
@@ -190,6 +401,24 @@ public class TurnoServiceImpl implements TurnoService {
 
         servicios.add(servicio);
     }
+
+
+    //========================================
+    //Validar especialidades de la empleada
+    //========================================
+
+    for (ServicioEntity servicio : servicios) {
+
+        if (!CompatibilidadServicio.puedeRealizar(empleado, servicio)) {
+
+            throw new BusinessException(
+                "La empleada seleccionada no está habilitada "
+                + "para realizar el servicio: "
+                + servicio.getNombre()
+            );
+        }
+    }
+
 
     
     LocalDateTime fin = inicio.plusMinutes(duracionTotal);
@@ -206,6 +435,13 @@ public class TurnoServiceImpl implements TurnoService {
             "El turno debe finalizar dentro del horario de atención"
         );
     }
+
+    //========================================
+    //Validar cierre del local
+    //========================================
+
+    cierreLocalService.validarLocalAbierto(inicio, fin);
+
 
     //========================================
     //Validar jornada laboral de la empleada
@@ -368,112 +604,145 @@ private boolean ocupaAgenda(TurnoEntity turno){
    @Transactional
    public void cancelarTurno(Long idTurno, Long idUsuario) {
 
-        if(idTurno == null){
-            throw new BusinessException("El ID del turno es obligatorio");
-        }
-
-        if(idUsuario == null){
-            throw new BusinessException("El ID del usuario es obligatorio");
-        }
-
-        //========================
-        //Obtener usuario
-        //========================
-        UsuarioEntity usuario = usuarioRepository.findById(idUsuario)
-            .orElseThrow(() ->
-                new BusinessException("Usuario no encontrado")
-            );
-
-        //========================
-        //Obtener perfil de clienta
-        //========================
-        ClienteEntity cliente = clienteRepository.findByUsuario(usuario)
-            .orElseThrow(() ->
-                new BusinessException("Perfil de clienta no encontrado")
-            );
-
-        //========================
-        //Obtener turno
-        //========================
-        TurnoEntity turno = turnoRepository.findById(idTurno)
-            .orElseThrow(() ->
-                new BusinessException("Turno no encontrado")
-            );
-
-        //========================
-        //Validar pertenencia
-        //========================
-        if(turno.getCliente() == null ||
-           !turno.getCliente().getId().equals(cliente.getId())){
-
-            throw new BusinessException(
-                "No puedes cancelar un turno que no te pertenece"
-            );
-        }
-
-        //========================
-        //Validar estado del turno
-        //========================
-        if(turno.getEstadoTurno() == EstadoTurnoEnums.CANCELADO){
-            throw new BusinessException("El turno ya esta cancelado");
-        }
-
-        if(turno.getEstadoTurno() == EstadoTurnoEnums.FINALIZADO){
-            throw new BusinessException(
-                "No se puede cancelar un turno finalizado"
-            );
-        }
-
-        if(turno.getEstadoTurno() == EstadoTurnoEnums.EN_CURSO){
-            throw new BusinessException(
-                "No se puede cancelar un turno que ya comenzo"
-            );
-        }
-
-
-        //========================================
-        //No permitir cancelar ausencias
-        //========================================
-
-        if (turno.getEstadoTurno() == EstadoTurnoEnums.AUSENTE) {
-            throw new BusinessException(
-                "No se puede cancelar un turno marcado como ausente"
-            );
-        }
-
-
-        //========================
-        //Validar pagos asociados
-        //========================
-        //Hasta implementar los reintegros,
-        //no permitimos cancelar turnos que
-        //tengan un pago registrado.
-
-        boolean tienePago = pagoRepository
-            .findByTurnoId(turno.getId())
-            .isPresent();
-
-        if(tienePago){
-
-            throw new BusinessException(
-                "Este turno tiene un pago asociado. " +
-                "No se puede cancelar hasta que se implemente " +
-                "el proceso de reintegro."
-            );
-        }
-
-        //========================
-        //Cancelar turno
-        //========================
-        turno.setEstadoTurno(EstadoTurnoEnums.CANCELADO);
-
-        turnoRepository.save(turno);
-
         //====================================
-        //Anular propuesta de reprogramación
-        //====================================
+    //Validar identificadores
+    //====================================
 
-        anularPropuestaPendiente(idTurno);
+    if (idTurno == null || idTurno <= 0) {
+        throw new BusinessException(
+            "El identificador del turno es inválido"
+        );
+    }
+
+    if (idUsuario == null || idUsuario <= 0) {
+        throw new BusinessException(
+            "El identificador del usuario es inválido"
+        );
+    }
+
+    //====================================
+    //Obtener usuario autenticado
+    //====================================
+
+    UsuarioEntity usuario = usuarioRepository.findById(idUsuario)
+        .orElseThrow(() ->
+            new BusinessException("Usuario no encontrado")
+        );
+
+    //====================================
+    //Obtener perfil de clienta
+    //====================================
+
+    ClienteEntity cliente = clienteRepository.findByUsuario(usuario)
+        .orElseThrow(() ->
+            new BusinessException(
+                "Perfil de clienta no encontrado"
+            )
+        );
+
+    //====================================
+    //Bloquear clienta durante la operación
+    //====================================
+
+    
+    //====================================
+    //Bloquear clienta y turno
+    //====================================
+
+    TurnoEntity turno = bloquearTurnoParaOperacion(
+        idTurno,
+        cliente.getId()
+    );
+
+
+    //====================================
+    //Validar pertenencia
+    //====================================
+
+    if (
+        turno.getCliente() == null ||
+        !turno.getCliente().getId().equals(cliente.getId())
+    ) {
+        throw new BusinessException(
+            "No podés cancelar un turno que no te pertenece"
+        );
+    }
+
+    //====================================
+    //Validar estado del turno
+    //====================================
+
+    EstadoTurnoEnums estado = turno.getEstadoTurno();
+
+    if (
+        estado != EstadoTurnoEnums.PENDIENTE &&
+        estado != EstadoTurnoEnums.CONFIRMADO
+    ) {
+        throw new BusinessException(
+            "Solo se pueden cancelar turnos pendientes o confirmados"
+        );
+    }
+
+    //====================================
+    //Validar anticipación
+    //====================================
+
+    LocalDateTime ahora = LocalDateTime.now();
+
+    LocalDateTime inicio = turno.getFechaHoraInicio();
+
+    if (inicio == null || !inicio.isAfter(ahora)) {
+        throw new BusinessException(
+            "No se puede cancelar un turno que ya comenzó"
+        );
+    }
+
+    //====================================
+    //Cancelar turno
+    //====================================
+
+    turno.setEstadoTurno(EstadoTurnoEnums.CANCELADO);
+
+    turnoRepository.save(turno);
+
+    //====================================
+    //Procesar reintegro automático
+    //====================================
+
+    BigDecimal montoReintegrado =
+        reintegroAutomaticoService.procesar(
+            turno,
+            CausaReintegroEnums.CANCELACION_CLIENTE,
+            ahora
+        );
+
+    //====================================
+    //Anular reprogramación pendiente
+    //====================================
+
+    anularPropuestaPendiente(idTurno);
+
+    //====================================
+    //Notificar cancelación
+    //====================================
+
+    String mensaje =
+        "Tu turno del " +
+        formatearFechaTurno(inicio) +
+        " fue cancelado correctamente.";
+
+    if (montoReintegrado.compareTo(BigDecimal.ZERO) > 0) {
+
+        mensaje +=
+            " Se reintegraron $" +
+            montoReintegrado.toPlainString() +
+            " a tu billetera.";
+    }
+
+    notificarUsuario(
+        usuario.getId(),
+        mensaje
+    );
    }
 
    //===============================
@@ -482,9 +751,8 @@ private boolean ocupaAgenda(TurnoEntity turno){
    @Override
    @Transactional
    public void aceptarTurno(Long idTurno, Long idUsuario){
-
-        TurnoEntity turno = turnoRepository.findById(idTurno)
-            .orElseThrow(() -> new BusinessException("Turno no encontrado"));
+        
+        TurnoEntity turno = bloquearTurnoParaOperacion(idTurno, null);
 
         UsuarioEntity usuario = usuarioRepository.findById(idUsuario)
             .orElseThrow(() -> new BusinessException("Usuario no encontrado"));
@@ -516,8 +784,12 @@ private boolean ocupaAgenda(TurnoEntity turno){
    @Transactional
    public void rechazarTurno(Long idTurno, Long idUsuario){
 
-        TurnoEntity turno = turnoRepository.findById(idTurno)
-            .orElseThrow(() -> new BusinessException("Turno no encontrado"));
+       
+TurnoEntity turno = bloquearTurnoParaOperacion(
+    idTurno,
+    null
+);
+
 
         UsuarioEntity usuario = usuarioRepository.findById(idUsuario)
             .orElseThrow(() -> new BusinessException("Usuario no encontrado"));
@@ -537,6 +809,12 @@ private boolean ocupaAgenda(TurnoEntity turno){
         turno.setEstadoTurno(EstadoTurnoEnums.RECHAZADO);
 
         turnoRepository.save(turno);
+
+        reintegroAutomaticoService.procesar(
+    turno,
+    CausaReintegroEnums.RECHAZO_EMPLEADA,
+    LocalDateTime.now()
+);
 
         anularPropuestaPendiente(idTurno);
 
@@ -565,10 +843,7 @@ private boolean ocupaAgenda(TurnoEntity turno){
         //Obtener turno
         //========================================
 
-        TurnoEntity turno = turnoRepository.findById(idTurno)
-            .orElseThrow(() ->
-                new BusinessException("Turno no encontrado")
-            );
+        TurnoEntity turno = bloquearTurnoParaOperacion(idTurno, null);
 
         //========================================
         //Obtener usuario autenticado
@@ -644,6 +919,12 @@ private boolean ocupaAgenda(TurnoEntity turno){
 
         turnoRepository.save(turno);
 
+        reintegroAutomaticoService.procesar(
+    turno,
+    CausaReintegroEnums.AUSENCIA_CLIENTE,
+    LocalDateTime.now()
+);
+
         anularPropuestaPendiente(idTurno);
    }
 
@@ -653,9 +934,9 @@ private boolean ocupaAgenda(TurnoEntity turno){
    @Override
    @Transactional
    public void iniciarTurno(Long idTurno, Long idUsuario){
+        
+        TurnoEntity turno = bloquearTurnoParaOperacion(idTurno,null);
 
-        TurnoEntity turno = turnoRepository.findById(idTurno)
-            .orElseThrow(() -> new BusinessException("Turno no encontrado"));
 
         UsuarioEntity usuario = usuarioRepository.findById(idUsuario)
             .orElseThrow(() -> new BusinessException("Usuario no encontrado"));
@@ -706,10 +987,9 @@ private boolean ocupaAgenda(TurnoEntity turno){
         //Obtener turno
         //====================================
 
-        TurnoEntity turno = turnoRepository.findById(idTurno)
-            .orElseThrow(() ->
-                new BusinessException("Turno no encontrado")
-            );
+        
+            TurnoEntity turno = bloquearTurnoParaOperacion(idTurno, null);
+
 
         //====================================
         //Obtener usuario autenticado
@@ -795,51 +1075,120 @@ private boolean ocupaAgenda(TurnoEntity turno){
             Long idReprogramacion,
             Long idUsuario) {
 
+        //====================================
+        //Validar identificadores
+        //====================================
+
         if (
             idReprogramacion == null ||
             idReprogramacion <= 0 ||
-            idUsuario == null
+            idUsuario == null ||
+            idUsuario <= 0
         ) {
             throw new BusinessException(
                 "Los identificadores son inválidos"
             );
         }
 
-        UsuarioEntity usuario = usuarioRepository.findById(idUsuario)
+        //====================================
+        //Obtener usuario
+        //====================================
+
+        UsuarioEntity usuario = usuarioRepository
+            .findById(idUsuario)
             .orElseThrow(() ->
                 new BusinessException("Usuario no encontrado")
             );
 
-        ClienteEntity cliente = clienteRepository.findByUsuario(usuario)
+        //====================================
+        //Obtener perfil de clienta
+        //====================================
+
+        ClienteEntity cliente = clienteRepository
+            .findByUsuario(usuario)
             .orElseThrow(() ->
-                new BusinessException("Perfil de clienta no encontrado")
+                new BusinessException(
+                    "Perfil de clienta no encontrado"
+                )
             );
 
-        //Serializar operaciones de esta clienta.
-        clienteRepository.bloquearParaReserva(cliente.getId())
-            .orElseThrow(() ->
-                new BusinessException("Clienta no encontrada")
-            );
+        //====================================
+        //Bloquear clienta
+        //====================================
+
+        clienteRepository.bloquearParaReserva(
+            cliente.getId()
+        ).orElseThrow(() ->
+            new BusinessException("Clienta no encontrada")
+        );
+
+        //====================================
+        //Obtener propuesta
+        //====================================
 
         ReprogramacionTurnoEntity propuesta =
-            reprogramacionTurnoRepository.findById(idReprogramacion)
+            reprogramacionTurnoRepository
+                .findById(idReprogramacion)
                 .orElseThrow(() ->
                     new BusinessException(
                         "Propuesta de reprogramación no encontrada"
                     )
                 );
 
-        TurnoEntity turno = propuesta.getTurno();
+        //====================================
+        //Validar pertenencia inicial
+        //====================================
+
+        TurnoEntity turnoOriginal = propuesta.getTurno();
 
         if (
-            turno == null ||
-            turno.getCliente() == null ||
-            !turno.getCliente().getId().equals(cliente.getId())
+            turnoOriginal == null ||
+            turnoOriginal.getCliente() == null ||
+            !turnoOriginal.getCliente().getId()
+                .equals(cliente.getId())
         ) {
             throw new BusinessException(
                 "No tenés permiso para responder esta propuesta"
             );
         }
+
+        //====================================
+        //Bloquear empleada y turno
+        //====================================
+
+        TurnoEntity turno = bloquearTurnoConEmpleadas(
+            turnoOriginal.getId(),
+            null
+        );
+
+        //====================================
+        //Consultar estados actualizados
+        //después de obtener los bloqueos
+        //====================================
+
+        entityManager.refresh(turno);
+        entityManager.refresh(propuesta);
+
+        //====================================
+        //Revalidar pertenencia
+        //====================================
+
+        if (
+            turno.getCliente() == null ||
+            !turno.getCliente().getId()
+                .equals(cliente.getId()) ||
+            propuesta.getTurno() == null ||
+            !propuesta.getTurno().getId()
+                .equals(turno.getId())
+        ) {
+            throw new BusinessException(
+                "La propuesta ya no corresponde a esta clienta"
+            );
+        }
+
+        //====================================
+        //Validar estado de propuesta
+        //====================================
 
         if (
             propuesta.getEstadoPropuesta() !=
@@ -849,6 +1198,10 @@ private boolean ocupaAgenda(TurnoEntity turno){
                 "La propuesta ya fue respondida o anulada"
             );
         }
+
+        //====================================
+        //Validar estado actualizado del turno
+        //====================================
 
         if (
             turno.getEstadoTurno() != EstadoTurnoEnums.PENDIENTE &&
@@ -939,10 +1292,8 @@ private boolean ocupaAgenda(TurnoEntity turno){
         //Obtener turno
         //====================================
 
-        TurnoEntity turno = turnoRepository.findById(idTurno)
-            .orElseThrow(() ->
-                new BusinessException("Turno no encontrado")
-            );
+        TurnoEntity turno = bloquearTurnoConEmpleadas(idTurno, null);
+
 
         //====================================
         //Obtener empleada asignada
@@ -995,18 +1346,15 @@ private boolean ocupaAgenda(TurnoEntity turno){
         //para coordinar reservas simultáneas
         //====================================
 
-        Long idCliente = turno.getCliente().getId();
-        Long idEmpleado = empleado.getId();
+        
+//====================================
+//Identificadores para validar agenda
+//Los bloqueos ya fueron adquiridos
+//====================================
 
-        clienteRepository.bloquearParaReserva(idCliente)
-            .orElseThrow(() ->
-                new BusinessException("Clienta no encontrada")
-            );
+Long idCliente = turno.getCliente().getId();
+Long idEmpleado = empleado.getId();
 
-        empleadoRepository.bloquearParaReserva(idEmpleado)
-            .orElseThrow(() ->
-                new BusinessException("Empleada no encontrada")
-            );
 
         //====================================
         //Validar estado del turno
@@ -1093,6 +1441,13 @@ private boolean ocupaAgenda(TurnoEntity turno){
                 "El nuevo horario está fuera del horario de atención"
             );
         }
+
+        //========================================
+        //Validar cierre del local para
+        //el horario propuesto
+        //========================================
+
+        cierreLocalService.validarLocalAbierto(nuevoInicio, nuevoFin);
 
         //====================================
         //Validar jornada laboral
@@ -1309,18 +1664,30 @@ private boolean ocupaAgenda(TurnoEntity turno){
             );
         }
 
+        //========================================
+        //Revalidar cierre del local
+        //antes de aceptar reprogramación
+        //========================================
+
+        cierreLocalService.validarLocalAbierto(nuevoInicio, nuevoFin);
+
+
         //====================================
         //Bloquear empleada
         //====================================
 
-        Long idEmpleado = turno.getEmpleado().getId();
-        Long idCliente = turno.getCliente().getId();
+        
+    //====================================
+    //Obtener empleada y clienta
+    //Los bloqueos ya fueron adquiridos
+    //====================================
 
-        EmpleadoEntity empleado = empleadoRepository
-            .bloquearParaReserva(idEmpleado)
-            .orElseThrow(() ->
-                new BusinessException("Empleada no encontrada")
-            );
+    Long idEmpleado = turno.getEmpleado().getId();
+    Long idCliente = turno.getCliente().getId();
+
+    EmpleadoEntity empleado = turno.getEmpleado();
+
+        
 
         if (
             empleado.getEstadoEmpleado() != EstadoEmpleadoEnums.ACTIVO ||
@@ -1776,10 +2143,9 @@ private boolean ocupaAgenda(TurnoEntity turno){
         //Obtener turno
         //====================================
 
-        TurnoEntity turno = turnoRepository.findById(idTurno)
-            .orElseThrow(() ->
-                new BusinessException("Turno no encontrado")
-            );
+        
+        TurnoEntity turno = bloquearTurnoParaOperacion(idTurno, null);
+
 
         //====================================
         //Validar estado
@@ -1829,69 +2195,68 @@ private boolean ocupaAgenda(TurnoEntity turno){
     public void rechazarTurnoAdmin(Long idTurno) {
 
         //====================================
-        //Validar identificador
-        //====================================
+    //Validar identificador
+    //====================================
 
-        if (idTurno == null || idTurno <= 0) {
-            throw new BusinessException(
-                "El identificador del turno es inválido"
-            );
-        }
+    if (idTurno == null || idTurno <= 0) {
+        throw new BusinessException(
+            "El identificador del turno es inválido"
+        );
+    }
 
-        //====================================
-        //Obtener turno
-        //====================================
+    //====================================
+    //Obtener turno
+    //====================================
 
-        TurnoEntity turno = turnoRepository.findById(idTurno)
-            .orElseThrow(() ->
-                new BusinessException("Turno no encontrado")
-            );
-
-        //====================================
-        //Validar estado
-        //====================================
-
-        if (turno.getEstadoTurno() != EstadoTurnoEnums.PENDIENTE) {
-            throw new BusinessException(
-                "Solo se pueden rechazar turnos pendientes"
-            );
-        }
-
-        //====================================
-        //Validar pagos
-        //====================================
-
-        boolean tienePago = pagoRepository
-            .findByTurnoId(idTurno)
-            .isPresent();
-
-        if (tienePago) {
-            throw new BusinessException(
-                "No se puede rechazar un turno con un pago asociado " +
-                "hasta gestionar su reintegro"
-            );
-        }
-
-        //====================================
-        //Rechazar turno
-        //====================================
-
-        turno.setEstadoTurno(EstadoTurnoEnums.RECHAZADO);
-
-        turnoRepository.save(turno);
-
-        //====================================
-        //Anular reprogramación pendiente
-        //====================================
-
-        anularPropuestaPendiente(idTurno);
-
-        notificarUsuario(
-    turno.getCliente().getUsuario().getId(),
-    "Tu turno del " +
-    formatearFechaTurno(turno.getFechaHoraInicio()) +
-    " fue rechazado por la administración."
+    TurnoEntity turno = bloquearTurnoParaOperacion(
+    idTurno,
+    null
 );
+
+    //====================================
+    //Validar estado
+    //====================================
+
+    if (turno.getEstadoTurno() != EstadoTurnoEnums.PENDIENTE) {
+        throw new BusinessException(
+            "Solo se pueden rechazar turnos pendientes"
+        );
+    }
+
+    //====================================
+    //Rechazar turno
+    //====================================
+
+    turno.setEstadoTurno(EstadoTurnoEnums.RECHAZADO);
+
+    turnoRepository.save(turno);
+
+    //====================================
+    //Procesar reintegro automático
+    //====================================
+
+    reintegroAutomaticoService.procesar(
+        turno,
+        CausaReintegroEnums.RECHAZO_ADMIN,
+        LocalDateTime.now()
+    );
+
+    //====================================
+    //Anular reprogramación pendiente
+    //====================================
+
+    anularPropuestaPendiente(idTurno);
+
+    //====================================
+    //Notificar a la clienta
+    //====================================
+
+    notificarUsuario(
+        turno.getCliente().getUsuario().getId(),
+        "Tu turno del " +
+        formatearFechaTurno(turno.getFechaHoraInicio()) +
+        " fue rechazado por la administración."
+    );
     }
 
 
@@ -1903,100 +2268,96 @@ private boolean ocupaAgenda(TurnoEntity turno){
     public void cancelarTurnoAdmin(Long idTurno) {
 
         //====================================
-        //Validar identificador
-        //====================================
+    //Validar identificador
+    //====================================
 
-        if (idTurno == null || idTurno <= 0) {
-            throw new BusinessException(
-                "El identificador del turno es inválido"
-            );
-        }
-
-        //====================================
-        //Obtener turno
-        //====================================
-
-        TurnoEntity turno = turnoRepository.findById(idTurno)
-            .orElseThrow(() ->
-                new BusinessException("Turno no encontrado")
-            );
-
-        //====================================
-        //Validar estado
-        //====================================
-
-        EstadoTurnoEnums estado = turno.getEstadoTurno();
-
-        if (
-            estado != EstadoTurnoEnums.PENDIENTE &&
-            estado != EstadoTurnoEnums.CONFIRMADO
-        ) {
-            throw new BusinessException(
-                "Solo se pueden cancelar turnos pendientes o confirmados"
-            );
-        }
-
-        //====================================
-        //Validar fecha del turno
-        //====================================
-
-        LocalDateTime inicio = turno.getFechaHoraInicio();
-
-        if (
-            inicio == null ||
-            !inicio.isAfter(LocalDateTime.now())
-        ) {
-            throw new BusinessException(
-                "No se puede cancelar un turno que ya comenzó"
-            );
-        }
-
-        //====================================
-        //Validar pagos asociados
-        //====================================
-
-        boolean tienePago = pagoRepository
-            .findByTurnoId(idTurno)
-            .isPresent();
-
-        if (tienePago) {
-            throw new BusinessException(
-                "El turno tiene un pago asociado. " +
-                "No se puede cancelar hasta implementar " +
-                "el proceso de reintegro"
-            );
-        }
-
-        //====================================
-        //Cancelar turno
-        //====================================
-
-        turno.setEstadoTurno(EstadoTurnoEnums.CANCELADO);
-
-        turnoRepository.save(turno);
-
-        //====================================
-        //Anular reprogramación pendiente
-        //====================================
-
-        anularPropuestaPendiente(idTurno);
-
-        //====================================
-        //Notificar a la clienta
-        //====================================
-
-        Long idUsuarioCliente =
-            turno.getCliente().getUsuario().getId();
-
-        String mensaje =
-            "Tu turno programado para el " +
-            formatearFechaTurno(inicio) +
-            " fue cancelado por la administración.";
-
-        notificarUsuario(
-            idUsuarioCliente,
-            mensaje
+    if (idTurno == null || idTurno <= 0) {
+        throw new BusinessException(
+            "El identificador del turno es inválido"
         );
+    }
+
+    //====================================
+    //Obtener turno
+    //====================================
+
+    TurnoEntity turno = bloquearTurnoParaOperacion(
+    idTurno,
+    null
+);
+
+    //====================================
+    //Validar estado
+    //====================================
+
+    EstadoTurnoEnums estado = turno.getEstadoTurno();
+
+    if (
+        estado != EstadoTurnoEnums.PENDIENTE &&
+        estado != EstadoTurnoEnums.CONFIRMADO
+    ) {
+        throw new BusinessException(
+            "Solo se pueden cancelar turnos pendientes o confirmados"
+        );
+    }
+
+    //====================================
+    //Validar fecha del turno
+    //====================================
+
+    LocalDateTime inicio = turno.getFechaHoraInicio();
+
+    LocalDateTime ahora = LocalDateTime.now();
+
+    if (
+        inicio == null ||
+        !inicio.isAfter(ahora)
+    ) {
+        throw new BusinessException(
+            "No se puede cancelar un turno que ya comenzó"
+        );
+    }
+
+    //====================================
+    //Cancelar turno
+    //====================================
+
+    turno.setEstadoTurno(EstadoTurnoEnums.CANCELADO);
+
+    turnoRepository.save(turno);
+
+    //====================================
+    //Procesar reintegro automático
+    //====================================
+
+    reintegroAutomaticoService.procesar(
+        turno,
+        CausaReintegroEnums.CANCELACION_ADMIN,
+        ahora
+    );
+
+    //====================================
+    //Anular reprogramación pendiente
+    //====================================
+
+    anularPropuestaPendiente(idTurno);
+
+    //====================================
+    //Notificar a la clienta
+    //====================================
+
+    Long idUsuarioCliente =
+        turno.getCliente().getUsuario().getId();
+
+    String mensaje =
+        "Tu turno programado para el " +
+        formatearFechaTurno(inicio) +
+        " fue cancelado por la administración.";
+
+    notificarUsuario(
+        idUsuarioCliente,
+        mensaje
+    );
     }
 
 
@@ -2025,11 +2386,12 @@ private boolean ocupaAgenda(TurnoEntity turno){
         //====================================
         //Obtener turno
         //====================================
+        
+TurnoEntity turno = bloquearTurnoConEmpleadas(
+    idTurno,
+    idEmpleado
+);
 
-        TurnoEntity turno = turnoRepository.findById(idTurno)
-            .orElseThrow(() ->
-                new BusinessException("Turno no encontrado")
-            );
 
         //====================================
         //Validar estado del turno
@@ -2106,11 +2468,13 @@ private boolean ocupaAgenda(TurnoEntity turno){
         //Bloquear y obtener nueva empleada
         //====================================
 
-        EmpleadoEntity nuevaEmpleada =
-            empleadoRepository.bloquearParaReserva(idEmpleado)
-                .orElseThrow(() ->
-                    new BusinessException("Empleada no encontrada")
-                );
+       
+EmpleadoEntity nuevaEmpleada =
+    empleadoRepository.findById(idEmpleado)
+        .orElseThrow(() ->
+            new BusinessException("Empleada no encontrada")
+        );
+
 
         //====================================
         //Validar empleada activa

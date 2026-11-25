@@ -1,183 +1,368 @@
+
 <div class="estadisticas-container">
 
-    <section class="estadisticas-header">
+  <section class="estadisticas-header">
 
-        <header class="estadisticas-header">
-            <div>
-                <h1>Estadísticas</h1>
-            </div>
-        </header>
+    <header class="estadisticas-header">
+      <div>
+        <h1>Estadísticas</h1>
+        <p class="estadisticas-introduccion">
+          Analizá el rendimiento de BeautyManager desde un solo lugar.
+        </p>
+      </div>
+    </header>
 
-        <section class="filtros-estadisticas">
+    <!-- Navegación principal -->
 
-            <div class="filtros-contenido">
+    <nav class="estadisticas-vistas"
+         aria-label="Secciones de estadísticas">
 
-                <div class="campo-filtro">
+      <button
+        type="button"
+        [class.activa]="vistaActiva === 'resumen'"
+        [attr.aria-current]="vistaActiva === 'resumen' ? 'page' : null"
+        (click)="vistaActiva = 'resumen'">
+        Resumen general
+      </button>
 
-                    <label for="tipoPeriodo">Periodo</label>
+      <button
+        type="button"
+        [class.activa]="vistaActiva === 'personalizadas'"
+        [attr.aria-current]="vistaActiva === 'personalizadas' ? 'page' : null"
+        (click)="vistaActiva = 'personalizadas'">
+        Explorar y crear
+      </button>
 
-                    <select id="tipoPeriodo" [(ngModel)]="filtro.tipoPeriodo" (ngModelChange)="cambiarPeriodo()">
+    </nav>
 
-                        <option [ngValue]="TipoPeriodoEstadistica.SEMANA">Semana</option>
+    @if (vistaActiva === 'resumen') {
 
-                        <option [ngValue]="TipoPeriodoEstadistica.MES">Mes</option>
+      <section class="filtros-estadisticas">
 
-                        <option [ngValue]="TipoPeriodoEstadistica.ANIO">Año</option>
+        <div class="filtros-contenido">
 
-                        <option [ngValue]="TipoPeriodoEstadistica.PERSONALIZADO">Personalizado</option>
-                    </select>
-                </div>
+          <div class="campo-filtro">
+            <label for="tipoPeriodo">Período</label>
 
-                <div class="campo-filtro">
+            <select
+              id="tipoPeriodo"
+              [(ngModel)]="filtro.tipoPeriodo"
+              (ngModelChange)="cambiarPeriodo()">
 
-                    <label for="fechaInicio">Desde</label>
+              <option [ngValue]="TipoPeriodoEstadistica.SEMANA">
+                Semana
+              </option>
 
-                    <input id="fechaInicio" type="date" [(ngModel)]="filtro.fechaInicio" (change)="cambiarPeriodoDesdeFecha()">
-                </div>
+              <option [ngValue]="TipoPeriodoEstadistica.MES">
+                Mes
+              </option>
 
-                <div class="campo-filtro">
+              <option [ngValue]="TipoPeriodoEstadistica.ANIO">
+                Año
+              </option>
 
-                    <label for="fechaFin">Hasta</label>
+              <option [ngValue]="TipoPeriodoEstadistica.PERSONALIZADO">
+                Personalizado
+              </option>
 
-                    <input id="fechaFin" type="date" [(ngModel)]="filtro.fechaFin" (change)="filtro.tipoPeriodo !== TipoPeriodoEstadistica.PERSONALIZADO">
-                </div>
+            </select>
+          </div>
 
-                <div class="comparar-filtro">
+          <div class="campo-filtro">
+            <label for="fechaInicio">Desde</label>
 
-                    <label class="checkbox-contenedor">
+            <input
+              id="fechaInicio"
+              type="date"
+              [(ngModel)]="filtro.fechaInicio"
+              (change)="cambiarPeriodoDesdeFecha()">
+          </div>
 
-                        <input type="checkbox" [(ngModel)]="filtro.comparar">
+          <div class="campo-filtro">
+            <label for="fechaFin">Hasta</label>
 
-                        <span>Comparar con un periodo anterior</span>
-                    </label>
-                </div>
+            <input
+              id="fechaFin"
+              type="date"
+              [(ngModel)]="filtro.fechaFin"
+              (change)="filtro.tipoPeriodo = TipoPeriodoEstadistica.PERSONALIZADO">
+          </div>
 
-                <button type="button" class="btn-aplicar" (click)="aplicarFiltros()">Aplicar filtros</button>
-            </div>
-        </section>
-    </section>
+          <div class="comparar-filtro">
+            <label class="checkbox-contenedor">
+
+              <input
+                type="checkbox"
+                [(ngModel)]="filtro.comparar">
+
+              <span>Comparar período anterior</span>
+
+            </label>
+          </div>
+
+          <button
+            type="button"
+            class="btn-aplicar"
+            [disabled]="cargando"
+            (click)="aplicarFiltros()">
+
+            Aplicar filtros
+
+          </button>
+
+        </div>
+
+      </section>
+
+    }
+
+  </section>
+
+  <!-- =====================================
+       RESUMEN GENERAL
+       ===================================== -->
+
+  @if (vistaActiva === 'resumen') {
 
     @if (cargando) {
 
-        <section class="estado-estadisticas">
-            <p>Cargando estadísticas...</p>
-        </section>
+      <section class="estado-estadisticas">
+        <p>Cargando estadísticas...</p>
+      </section>
 
     } @else if (error) {
 
-        <section class="estado-estadisticas estado-error">
-            <p>No se pudieron obtener las estadísticas.</p>
-        </section>
+      <section class="estado-estadisticas estado-error">
+        <p>No se pudieron obtener las estadísticas.</p>
+      </section>
 
     } @else if (!hayDatos) {
 
-        <section class="estado-estadisticas">
-            <p>Aún no hay datos disponibles</p>
-        </section>
+      <section class="estado-estadisticas">
+        <p>Aún no hay datos disponibles para este período.</p>
+      </section>
 
     } @else {
 
-        <section class="indicadores-estadisticas">
+      <section class="indicadores-estadisticas">
 
-            <article class="indicador-card">
-                
-                <span class="indicador-titulo">Ingresos totales</span>
+        <article class="indicador-card">
 
-                <strong class="indicador-valor">${{ ingresosTotales | number:'1.0-0' }}</strong>
+          <span class="indicador-titulo">Ingresos</span>
 
-                @if (tieneComparacion && variacionIngresos !== null) {
-                    <span class="indicador-comparacion">
-                        {{ variacionIngresos > 0 ? '+' : '' }}{{ variacionIngresos }}%
-                    </span>
-                }
-            </article>
+          <strong class="indicador-valor">
+            ${{ ingresosTotales | number:'1.0-0' }}
+          </strong>
 
-            <article class="indicador-card">
+          @if (tieneComparacion && variacionIngresos !== null) {
+            <span class="indicador-comparacion">
+              {{ variacionIngresos > 0 ? '+' : '' }}{{ variacionIngresos }}%
+            </span>
+          }
 
-                <span class="indicador-titulo">Turnos realizados</span>
+        </article>
 
-                <strong class="indicador-valor">{{ turnosTotales }}</strong>
+        <article class="indicador-card">
 
-                @if (tieneComparacion && variacionTurnos !== null) {
-                    <span class="indicador-comparacion">
-                        {{ variacionTurnos > 0 ? '+' : '' }}{{ variacionTurnos }}%
-                    </span>
-                }
-            </article>
+          <span class="indicador-titulo">Turnos realizados</span>
 
-            <article class="indicador-card">
+          <strong class="indicador-valor">
+            {{ turnosTotales }}
+          </strong>
 
-                <span class="indicador-titulo">Servicios realizados</span>
+          @if (tieneComparacion && variacionTurnos !== null) {
+            <span class="indicador-comparacion">
+              {{ variacionTurnos > 0 ? '+' : '' }}{{ variacionTurnos }}%
+            </span>
+          }
 
-                <strong class="indicador-valor">{{ serviciosTotales }}</strong>
-            </article>
+        </article>
 
-            <article class="indicador-card">
+        <article class="indicador-card">
 
-                <span class="indicador-titulo">Productos vendidos</span>
+          <span class="indicador-titulo">Servicios realizados</span>
 
-                <strong class="indicador-valor">{{ productosTotales }}</strong>
-            </article>
-        </section>
+          <strong class="indicador-valor">
+            {{ serviciosTotales }}
+          </strong>
+
+        </article>
+
+        <article class="indicador-card">
+
+          <span class="indicador-titulo">Productos vendidos</span>
+
+          <strong class="indicador-valor">
+            {{ productosTotales }}
+          </strong>
+
+        </article>
+
+      </section>
+
+      <section class="graficos-estadisticas">
+
+        <article class="grafico-card grafico-ingresos">
+
+          <div class="grafico-header">
+            <h2>Ingresos por período</h2>
+            <span>Evolución de ingresos</span>
+          </div>
+
+          <div class="grafico-contenedor">
+            <canvas
+              baseChart
+              [data]="ingresosChartData"
+              [options]="ingresosChartOptions"
+              type="line">
+            </canvas>
+          </div>
+
+        </article>
+
+        <article class="grafico-card grafico-turnos">
+
+          <div class="grafico-header">
+            <h2>Turnos realizados</h2>
+            <span>Turnos finalizados por período</span>
+          </div>
+
+          <div class="grafico-contenedor">
+            <canvas
+              baseChart
+              [data]="turnosChartData"
+              [options]="turnosChartOptions"
+              type="bar">
+            </canvas>
+          </div>
+
+        </article>
+
+        <article class="grafico-card grafico-ranking">
+
+          <div class="grafico-header">
+            <h2>Servicios más solicitados</h2>
+            <span>Distribución de servicios</span>
+          </div>
+
+          <div class="grafico-contenedor grafico-dona">
+            <canvas
+              baseChart
+              [data]="serviciosChartData"
+              [options]="serviciosChartOptions"
+              type="doughnut">
+            </canvas>
+          </div>
 
 
-        <section class="graficos-estadisticas">
+@if (
+  estadisticas &&
+  estadisticas.serviciosMasSolicitados.length > 0
+) {
 
-            <article class="grafico-card grafico-ingresos">
+  <div class="ranking-leyenda">
 
-                <div class="grafico-header">
+    @for (
+      servicio of estadisticas.serviciosMasSolicitados;
+      track $index;
+      let i = $index
+    ) {
 
-                    <h2>Ingresos</h2>
+      <div class="ranking-leyenda-item">
 
-                    <span>Ingresos durante el período seleccionado</span>
-                </div>
+        <span
+          class="ranking-leyenda-color"
+          [style.backgroundColor]="obtenerColorRanking(i)">
+        </span>
 
-                <div class="grafico-contenedor">
-                    <canvas baseChart [data]="ingresosChartData" [options]="ingresosChartOptions" type="line"></canvas>
-                </div>
-            </article>
+        <span class="ranking-leyenda-nombre">
+          {{ servicio.nombre }}
+        </span>
 
-            <article class="grafico-card grafico-turnos">
+        <strong class="ranking-leyenda-valor">
+          {{ servicio.cantidad }}
+        </strong>
 
-                <div class="grafico-header">
+      </div>
 
-                    <h2>Turnos realizados</h2>
-
-                    <span>Cantidad de turnos finalizados durante el período</span>
-                </div>
-
-                <div class="grafico-contenedor">
-                    <canvas baseChart [data]="turnosChartData" [options]="turnosChartOptions" type="bar"></canvas>
-                </div>
-            </article>
-
-            <article class="grafico-card grafico-ranking">
-
-                <div class="grafico-header">
-
-                    <h2>Servicios más solicitados</h2>
-
-                    <span>Servicios realizados durante el período</span>
-                </div>
-
-                <div class="grafico-contenedor grafico-dona">
-                    <canvas baseChart [data]="serviciosChartData" [options]="serviciosChartOptions" type="doughnut"></canvas>
-                </div>
-            </article>
-
-            <article class="grafico-card grafico-ranking">
-
-                <div class="grafico-header">
-
-                    <h2>Productos más vendidos</h2>
-
-                    <span>Productos vendidos durante el período</span>
-                </div>
-
-                <div class="grafico-contenedor grafico-dona">
-                    <canvas baseChart [data]="productosChartData" [options]="productosChartOptions" type="doughnut"></canvas>
-                </div>
-            </article>
-        </section>
     }
+
+  </div>
+
+}
+
+
+        </article>
+
+        <article class="grafico-card grafico-ranking">
+
+          <div class="grafico-header">
+            <h2>Productos más vendidos</h2>
+            <span>Distribución de ventas</span>
+          </div>
+
+          <div class="grafico-contenedor grafico-dona">
+            <canvas
+              baseChart
+              [data]="productosChartData"
+              [options]="productosChartOptions"
+              type="doughnut">
+            </canvas>
+          </div>
+
+
+@if (
+  estadisticas &&
+  estadisticas.productosMasVendidos.length > 0
+) {
+
+  <div class="ranking-leyenda">
+
+    @for (
+      producto of estadisticas.productosMasVendidos;
+      track $index;
+      let i = $index
+    ) {
+
+      <div class="ranking-leyenda-item">
+
+        <span
+          class="ranking-leyenda-color"
+          [style.backgroundColor]="obtenerColorRanking(i)">
+        </span>
+
+        <span class="ranking-leyenda-nombre">
+          {{ producto.nombre }}
+        </span>
+
+        <strong class="ranking-leyenda-valor">
+          {{ producto.cantidad }}
+        </strong>
+
+      </div>
+
+    }
+
+  </div>
+
+}
+
+
+        </article>
+
+      </section>
+
+    }
+
+  } @else {
+
+    <!-- =====================================
+         EXPLORAR Y CREAR
+         ===================================== -->
+
+    <app-constructor-estadisticas>
+    </app-constructor-estadisticas>
+
+  }
+
 </div>

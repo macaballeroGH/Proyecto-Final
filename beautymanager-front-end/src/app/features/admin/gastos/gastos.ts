@@ -1,24 +1,26 @@
 import { Component, OnInit, ChangeDetectorRef} from '@angular/core';
 import { CommonModule, CurrencyPipe, DatePipe } from '@angular/common';
+
 import { HttpErrorResponse } from '@angular/common/http';
 import { MatIconModule } from '@angular/material/icon';
 import { finalize } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { MovimientoFinanzas } from '../../../core/services/movimiento-finanzas';
-import { TipoGasto } from '../../../core/services/tipo-gasto';
+import { TipoGastoService } from '../../../core/services/tipo-gasto';
 import { CrearGasto } from '../../../core/models/crear-gasto';
 import { ActualizarMovimientoFinanzas } from '../../../core/models/actualizar-movimiento-finanzas';
 import { FiltroGastos } from '../../../core/models/filtro-gastos';
 import { ObtenerMovimientoFinanzas } from '../../../core/models/obtener-movimiento-finanzas';
 import { ObtenerTipoGasto } from '../../../core/models/obtener-tipo-gasto';
 import { EstadoMovimiento } from '../../../core/enums/estadoMovimiento';
+import { RouterLink } from '@angular/router';
 import { TipoGastoEnum } from '../../../core/enums/tipoGasto';
 import { MetodoPago } from '../../../core/enums/metodoPago';
 import { TipoMovimiento } from '../../../core/enums/tipoMovimiento';
 @Component({
   selector: 'app-gastos',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatIconModule],
+  imports: [CommonModule, FormsModule, MatIconModule, RouterLink],
   providers: [DatePipe, CurrencyPipe],
   templateUrl: './gastos.html',
   styleUrl: './gastos.css',
@@ -57,7 +59,7 @@ export class Gastos implements OnInit {
 
   fechaHasta = '';
 
-  nombreGasto: TipoGastoEnum | null = null;
+  idTipoGastoFiltro: number | null = null;
 
   montoMinimo: number | null = null;
 
@@ -73,11 +75,11 @@ export class Gastos implements OnInit {
 
   monto: number | null = null;
 
-  nombreGastoFormulario: TipoGastoEnum | null = null;
+  idTipoGastoFormulario: number | null = null;
 
   metodoPagoFormulario: MetodoPago = MetodoPago.BILLETERA;
 
-  constructor(private movimientoFinanzas: MovimientoFinanzas, private tipoGastoService: TipoGasto, private datePipe: DatePipe, private currencyPipe: CurrencyPipe, private cdr: ChangeDetectorRef) {}
+  constructor(private movimientoFinanzas: MovimientoFinanzas, private tipoGastoService: TipoGastoService, private datePipe: DatePipe, private currencyPipe: CurrencyPipe, private cdr: ChangeDetectorRef) {}
 
   readonly metodosPago = [
     { valor: MetodoPago.EFECTIVO, etiqueta: 'Efectivo' },
@@ -107,8 +109,8 @@ export class Gastos implements OnInit {
       filtros.fechaHasta = this.convertirFechaHasta(this.fechaHasta);
     }
 
-    if (this.nombreGasto !== null) {
-      filtros.nombreGasto = this.nombreGasto;
+    if (this.idTipoGastoFiltro !== null) {
+      filtros.idTipoGasto = this.idTipoGastoFiltro;
     }
 
     if (this.montoMinimo !== null) {
@@ -205,7 +207,7 @@ export class Gastos implements OnInit {
 
     this.fechaHasta = '';
 
-    this.nombreGasto = null;
+    this.idTipoGastoFiltro = null;
 
     this.montoMinimo = null;
 
@@ -302,7 +304,7 @@ export class Gastos implements OnInit {
 
     this.monto = Number(gasto.monto);
 
-    this.nombreGastoFormulario = gasto.nombreGasto;
+    this.idTipoGastoFormulario = gasto.idTipoGasto;
 
     this.metodoPagoFormulario = gasto.metodoPago;
 
@@ -330,7 +332,7 @@ export class Gastos implements OnInit {
 
     this.monto = null;
 
-    this.nombreGastoFormulario = null;
+    this.idTipoGastoFormulario = null;
 
     this.metodoPagoFormulario = MetodoPago.BILLETERA;
   }
@@ -371,7 +373,7 @@ export class Gastos implements OnInit {
 
       metodoPago: this.metodoPagoFormulario,
 
-      nombreGasto: this.nombreGastoFormulario!
+      idTipoGasto: this.idTipoGastoFormulario!
     };
 
     this.movimientoFinanzas.crearGasto(gasto).pipe(finalize(() => {
@@ -425,7 +427,7 @@ export class Gastos implements OnInit {
 
       estado: this.estadoActual(gastoOriginal),
 
-      nombreGasto: this.nombreGastoFormulario!,
+      idTipoGasto: this.idTipoGastoFormulario!,
 
       idCompra: gastoOriginal.idCompra,
 
@@ -464,7 +466,7 @@ export class Gastos implements OnInit {
 
   private validarFormulario(): boolean {
 
-    if (!this.descripcion.trim() && this.monto === null && this.nombreGastoFormulario === null) {
+    if (!this.descripcion.trim() && this.monto === null && this.idTipoGastoFormulario === null) {
 
       this.error = 'Ingrese todos los datos'
 
@@ -492,7 +494,7 @@ export class Gastos implements OnInit {
       return false;
     }
 
-    if (this.nombreGastoFormulario === null) {
+    if (this.idTipoGastoFormulario === null) {
 
       this.error = 'Seleccioná una categoría de gasto.';
 

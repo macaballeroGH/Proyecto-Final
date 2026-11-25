@@ -1,8 +1,9 @@
-import { TipoGastoEnum } from "../enums/tipoGasto";
+import { EstadoTipoGasto } from "../enums/estadoTipoGasto";
 
 export interface ObtenerTipoGasto {
     idTipoGasto: number;
-    nombreGasto: TipoGastoEnum;
-    descripcion: string;
+    nombreGasto: string;
+    descripcion: string | null;
+    estado: EstadoTipoGasto;
     cantidadMovimientos: number;
 }

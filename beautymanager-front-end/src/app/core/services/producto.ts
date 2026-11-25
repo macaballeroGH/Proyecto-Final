@@ -4,6 +4,8 @@ import { Observable } from 'rxjs';
 import { CrearProducto } from '../models/crear-producto';
 import { ObtenerProducto } from '../models/obtener-producto';
 import { ActualizarProducto } from '../models/actualizar-producto';
+import { AumentoMasivoPrecios } from '../models/aumento-masivo-precios';
+import { DetalleAumentoMasivo } from '../models/detalle-aumento-masivo';
 
 @Injectable({
   providedIn: 'root',
@@ -49,5 +51,29 @@ export class ProductoService {
 
   aumentarStock(idProducto: number, cantidad: number): Observable<string> {
     return this.http.put(`${this.apiUrl}/aumentar-stock/${idProducto}/${cantidad}`, null, { responseType: 'text' });
+  }
+
+  previsualizarAumentoMasivo(
+    datos: AumentoMasivoPrecios
+  ): Observable<DetalleAumentoMasivo[]> {
+
+    return this.http.post<DetalleAumentoMasivo[]>(
+      `${this.apiUrl}/precios/previsualizar`,
+      datos
+    );
+  }
+
+  //========================================
+  //Aplicar aumento masivo
+  //========================================
+
+  aplicarAumentoMasivo(
+    datos: AumentoMasivoPrecios
+  ): Observable<DetalleAumentoMasivo[]> {
+
+    return this.http.post<DetalleAumentoMasivo[]>(
+      `${this.apiUrl}/precios/aplicar`,
+      datos
+    );
   }
 }

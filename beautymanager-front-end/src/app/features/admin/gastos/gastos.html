@@ -13,13 +13,39 @@
       </div> 
     </div> 
 
-    <button 
-      type="button" 
-      class="btn-registrar-gasto" 
-      (click)="abrirFormulario()"> 
-      <mat-icon>add</mat-icon>
-      Registrar gasto 
-    </button> 
+    
+<div class="gastos-acciones-header">
+
+    <a
+        routerLink="/admin/tipos-gasto"
+        class="btn-gestionar-tipos-gasto">
+
+        <mat-icon>settings</mat-icon>
+        Gestionar tipos de gasto
+
+    </a>
+ 
+    <a
+      routerLink="/admin/motivos-reintegro"
+      class="btn-gestionar-tipos-gasto">
+
+      <mat-icon>assignment_return</mat-icon>
+      Gestionar motivos de reintegro
+
+    </a>
+
+    <button
+        type="button"
+        class="btn-registrar-gasto"
+        (click)="abrirFormulario()">
+
+        <mat-icon>add</mat-icon>
+        Registrar gasto
+
+    </button>
+
+</div>
+
   </header> 
 
   <!-- Mensajes --> 
@@ -132,11 +158,7 @@
 
       <div class="campo"> 
         <label for="categoriaFiltro">Categoría de gasto</label> 
-        <select 
-          id="categoriaFiltro" 
-          [(ngModel)]="nombreGasto" 
-          name="categoriaFiltro"> 
-          <option [ngValue]="null">Todas</option> 
+         <select id="categoriaFiltro" [(ngModel)]="idTipoGastoFiltro" name="categoriaFiltro">
 
           @for (tipo of tiposGasto; track tipo.idTipoGasto) { 
             <option [ngValue]="tipo.idTipoGasto"> 
@@ -294,7 +316,7 @@
 
                 <td> 
                   <span class="etiqueta-categoria"> 
-                    {{ gasto.nombreGasto || 'Sin categoria' }} 
+                     {{ (gasto.nombreTipoGasto || gasto.nombreGasto || 'Sin categoría').replaceAll('_', ' ') }}
                   </span> 
                 </td> 
 
@@ -447,22 +469,39 @@
             required> 
         </div> 
 
-        <div class="campo"> 
-          <label for="nombreGastoFormulario">Categoría de gasto <span>*</span></label> 
-          <select 
-            id="nombreGastoFormulario" 
-            [(ngModel)]="nombreGastoFormulario" 
-            name="nombreGastoFormulario" 
-            required> 
-            <option [ngValue]="null" disabled>Seleccionar categoría</option> 
+         
+<div class="campo">
 
-            @for (tipo of tiposGasto; track tipo.idTipoGasto) { 
-              <option [ngValue]="tipo.nombreGasto"> 
-                {{ tipo.nombreGasto }} 
-              </option> 
-            } 
-          </select> 
-        </div> 
+    <label for="idTipoGastoFormulario">
+        Categoría de gasto <span>*</span>
+    </label>
+
+    <select
+        id="idTipoGastoFormulario"
+        [(ngModel)]="idTipoGastoFormulario"
+        name="idTipoGastoFormulario"
+        required>
+
+        <option [ngValue]="null" disabled>
+            Seleccionar categoría
+        </option>
+
+        @for (tipo of tiposGasto; track tipo.idTipoGasto) {
+
+            @if (tipo.estado === 'ACTIVO' ||
+                 (modoEdicion && tipo.idTipoGasto === idTipoGastoFormulario)) {
+
+                <option [ngValue]="tipo.idTipoGasto">
+                    {{ tipo.nombreGasto.replaceAll('_', ' ') }}
+                </option>
+
+            }
+        }
+
+    </select>
+
+</div>
+
 
         <div class="campo"> 
           <label for="monto">Monto <span>*</span></label> 
@@ -574,7 +613,7 @@
 
         <div class="detalle-campo"> 
           <span>Categoría</span> 
-          <strong>{{ detalle.nombreGasto || 'Sin categoria' }}</strong> 
+          <strong>{{ (detalle.nombreTipoGasto || detalle.nombreGasto || 'Sin categoría').replaceAll('_', ' ') }}</strong> 
         </div> 
 
         <div class="detalle-campo"> 

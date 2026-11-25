@@ -1,0 +1,807 @@
+<div class="cierres-container">
+
+  <!-- ======================================
+       ENCABEZADO
+  ====================================== -->
+
+  <header class="cierres-header">
+
+    <div class="header-informacion">
+
+      <a
+        routerLink="/admin/agenda"
+        class="btn-volver">
+
+        <mat-icon>arrow_back</mat-icon>
+        Volver a agenda
+
+      </a>
+
+      <div class="header-titulo">
+
+        <h1>Cierres del local</h1>
+
+        <p>
+          Administrá los días y horarios en los que
+          el establecimiento permanecerá cerrado.
+        </p>
+
+      </div>
+
+    </div>
+
+    <button
+      type="button"
+      class="btn-crear"
+      (click)="abrirFormulario()">
+
+      <mat-icon>add</mat-icon>
+      Programar cierre
+
+    </button>
+
+  </header>
+
+
+  <!-- ======================================
+       MENSAJES
+  ====================================== -->
+
+  @if (mensajeExito) {
+
+    <div class="mensaje-exito" role="status">
+
+      <mat-icon>check_circle</mat-icon>
+
+      <span>{{ mensajeExito }}</span>
+
+    </div>
+
+  }
+
+  @if (error) {
+
+    <div class="mensaje-error" role="alert">
+
+      <mat-icon>error_outline</mat-icon>
+
+      <span>{{ error }}</span>
+
+    </div>
+
+  }
+
+
+  <!-- ======================================
+       TARJETAS RESUMEN
+  ====================================== -->
+
+  <section class="cierres-resumen">
+
+    <article class="resumen-card">
+
+      <div class="resumen-icono total">
+        <mat-icon>event_note</mat-icon>
+      </div>
+
+      <div class="resumen-informacion">
+
+        <span class="resumen-etiqueta">
+          Total de cierres
+        </span>
+
+        <strong class="resumen-valor">
+          {{ cantidadTotal }}
+        </strong>
+
+      </div>
+
+    </article>
+
+
+    <article class="resumen-card">
+
+      <div class="resumen-icono activos">
+        <mat-icon>lock_clock</mat-icon>
+      </div>
+
+      <div class="resumen-informacion">
+
+        <span class="resumen-etiqueta">
+          Cierres activos
+        </span>
+
+        <strong class="resumen-valor">
+          {{ cantidadActivos }}
+        </strong>
+
+      </div>
+
+    </article>
+
+
+    <article class="resumen-card">
+
+      <div class="resumen-icono programados">
+        <mat-icon>event_available</mat-icon>
+      </div>
+
+      <div class="resumen-informacion">
+
+        <span class="resumen-etiqueta">
+          Próximos cierres
+        </span>
+
+        <strong class="resumen-valor">
+          {{ cantidadProgramados }}
+        </strong>
+
+      </div>
+
+    </article>
+
+
+    <article class="resumen-card">
+
+      <div class="resumen-icono cancelados">
+        <mat-icon>event_busy</mat-icon>
+      </div>
+
+      <div class="resumen-informacion">
+
+        <span class="resumen-etiqueta">
+          Cierres anulados
+        </span>
+
+        <strong class="resumen-valor">
+          {{ cantidadCancelados }}
+        </strong>
+
+      </div>
+
+    </article>
+
+  </section>
+
+
+  <!-- ======================================
+       LISTADO
+  ====================================== -->
+
+  <section class="cierres-listado">
+
+    <div class="listado-encabezado">
+
+      <div class="listado-titulo">
+
+        <h2>Cierres registrados</h2>
+
+        <span class="contador-resultados">
+          {{ cierresFiltrados.length }} resultados
+        </span>
+
+      </div>
+
+      <div class="listado-filtros">
+
+        <div class="buscador">
+
+          <mat-icon>search</mat-icon>
+
+          <input
+            type="search"
+            name="buscarCierre"
+            [(ngModel)]="textoBusqueda"
+            placeholder="Buscar por motivo..."
+            aria-label="Buscar cierres por motivo">
+
+        </div>
+
+        <select
+          name="filtroEstado"
+          [(ngModel)]="filtroEstado"
+          class="selector-estado"
+          aria-label="Filtrar cierres por estado">
+
+          <option [ngValue]="'TODOS'">
+            Todos los estados
+          </option>
+
+          <option [ngValue]="EstadoCierreLocal.ACTIVO">
+            Activos
+          </option>
+
+          <option [ngValue]="EstadoCierreLocal.CANCELADO">
+            Anulados
+          </option>
+
+        </select>
+
+      </div>
+
+    </div>
+
+
+    <!-- ======================================
+         ESTADO DE CARGA
+    ====================================== -->
+
+    @if (cargando) {
+
+      <div class="estado-vacio">
+
+        <mat-icon>hourglass_empty</mat-icon>
+
+        <h3>Cargando cierres...</h3>
+
+        <p>
+          Estamos consultando los cierres registrados.
+        </p>
+
+      </div>
+
+    }
+
+    @else if (cierresFiltrados.length === 0) {
+
+      <div class="estado-vacio">
+
+        <mat-icon>event_busy</mat-icon>
+
+        <h3>No se encontraron cierres</h3>
+
+        <p>
+          Todavía no hay cierres registrados
+          o ninguno coincide con los filtros.
+        </p>
+
+        @if (cierres.length === 0) {
+
+          <button
+            type="button"
+            class="btn-crear-vacio"
+            (click)="abrirFormulario()">
+
+            <mat-icon>add</mat-icon>
+            Programar primer cierre
+
+          </button>
+
+        }
+
+      </div>
+
+    }
+
+    @else {
+
+      <div class="tabla-contenedor">
+
+        <table class="tabla-cierres">
+
+          <thead>
+
+            <tr>
+              <th>Motivo</th>
+              <th>Inicio</th>
+              <th>Finalización</th>
+              <th>Tipo de cierre</th>
+              <th>Estado</th>
+              <th class="columna-acciones">Acciones</th>
+            </tr>
+
+          </thead>
+
+          <tbody>
+
+            @for (
+              cierre of cierresFiltrados;
+              track cierre.idCierreLocal
+            ) {
+
+              <tr>
+
+                <td>
+
+                  <div class="cierre-motivo">
+
+                    <mat-icon>storefront</mat-icon>
+
+                    <span>{{ cierre.motivo }}</span>
+
+                  </div>
+
+                </td>
+
+                <td>
+
+                  <span class="fecha-cierre">
+                    {{ formatearFechaHora(cierre.inicio) }}
+                  </span>
+
+                </td>
+
+                <td>
+
+                  <span class="fecha-cierre">
+                    {{ formatearFechaHora(cierre.fin) }}
+                  </span>
+
+                </td>
+
+                <td>
+
+                  <span
+                    class="tipo-badge"
+                    [class.tipo-completo]="esDiaCompleto(cierre)"
+                    [class.tipo-parcial]="!esDiaCompleto(cierre)">
+
+                    @if (esDiaCompleto(cierre)) {
+
+                      <mat-icon>calendar_today</mat-icon>
+
+                    } @else {
+
+                      <mat-icon>schedule</mat-icon>
+
+                    }
+
+                    {{ obtenerTipoCierre(cierre) }}
+
+                  </span>
+
+                </td>
+
+                <td>
+
+                  <span
+                    class="estado-badge"
+                    [class.estado-programado]="obtenerEstadoVisual(cierre) === 'Programado'"
+                    [class.estado-curso]="obtenerEstadoVisual(cierre) === 'En curso'"
+                    [class.estado-finalizado]="obtenerEstadoVisual(cierre) === 'Finalizado'"
+                    [class.estado-cancelado]="obtenerEstadoVisual(cierre) === 'Cancelado'">
+
+                    <span class="estado-punto"></span>
+
+                    {{ obtenerEstadoVisual(cierre) }}
+
+                  </span>
+
+                </td>
+
+                <td>
+
+                  <div class="acciones-tabla">
+
+                    @if (
+                      estaActivo(cierre) &&
+                      obtenerEstadoVisual(cierre) !== 'Finalizado'
+                    ) {
+
+                      <button
+                        type="button"
+                        class="btn-accion btn-anular"
+                        title="Anular cierre"
+                        [attr.aria-label]="'Anular cierre: ' + cierre.motivo"
+                        (click)="solicitarCancelacion(cierre)">
+
+                        <mat-icon>block</mat-icon>
+
+                      </button>
+
+                    } @else {
+
+                      <span class="sin-acciones">
+                        —
+                      </span>
+
+                    }
+
+                  </div>
+
+                </td>
+
+              </tr>
+
+            }
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+    }
+
+  </section>
+
+</div>
+
+
+<!-- ======================================
+     MODAL PROGRAMAR CIERRE
+====================================== -->
+
+@if (mostrarFormulario) {
+
+  <div class="modal-overlay">
+
+    <section
+      class="modal-contenido"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titulo-formulario-cierre">
+
+      <header class="modal-header">
+
+        <div>
+
+          <span class="modal-subtitulo">
+            ADMINISTRACIÓN
+          </span>
+
+          <h2 id="titulo-formulario-cierre">
+            Programar cierre
+          </h2>
+
+          <p>
+            Seleccioná el período durante el cual
+            el local permanecerá cerrado.
+          </p>
+
+        </div>
+
+        <button
+          type="button"
+          class="btn-cerrar-modal"
+          (click)="cerrarFormulario()"
+          [disabled]="guardando"
+          aria-label="Cerrar formulario">
+
+          <mat-icon>close</mat-icon>
+
+        </button>
+
+      </header>
+
+
+      <form
+        class="modal-formulario"
+        (ngSubmit)="guardarCierre()">
+
+        <!-- ==================================
+             TIPO DE CIERRE
+        ================================== -->
+
+        <div class="campo-formulario">
+
+          <label>Tipo de cierre</label>
+
+          <div class="selector-tipo-cierre">
+
+            <button
+              type="button"
+              class="opcion-tipo"
+              [class.opcion-seleccionada]="tipoCierre === 'COMPLETO'"
+              [disabled]="guardando"
+              (click)="cambiarTipoCierre('COMPLETO')">
+
+              <mat-icon>calendar_today</mat-icon>
+
+              <span>Día completo</span>
+
+            </button>
+
+            <button
+              type="button"
+              class="opcion-tipo"
+              [class.opcion-seleccionada]="tipoCierre === 'PARCIAL'"
+              [disabled]="guardando"
+              (click)="cambiarTipoCierre('PARCIAL')">
+
+              <mat-icon>date_range</mat-icon>
+
+              <span>Por período</span>
+
+            </button>
+
+          </div>
+
+        </div>
+
+
+        <!-- ==================================
+             CIERRE DE DÍA COMPLETO
+        ================================== -->
+
+        @if (tipoCierre === 'COMPLETO') {
+
+          <div class="campo-formulario">
+
+            <label for="fechaDiaCompleto">
+              Fecha del cierre
+              <span class="campo-obligatorio">*</span>
+            </label>
+
+            <input
+              id="fechaDiaCompleto"
+              type="date"
+              name="fechaDiaCompleto"
+              [(ngModel)]="fechaDiaCompleto"
+              [disabled]="guardando"
+              required>
+
+            <span class="campo-ayuda">
+              El establecimiento permanecerá cerrado
+              durante todo el día seleccionado.
+            </span>
+
+          </div>
+
+        }
+
+
+        <!-- ==================================
+             CIERRE POR PERÍODO
+        ================================== -->
+
+        @if (tipoCierre === 'PARCIAL') {
+
+          <div class="campos-fecha">
+
+            <div class="campo-formulario">
+
+              <label for="inicioParcial">
+                Inicio del cierre
+                <span class="campo-obligatorio">*</span>
+              </label>
+
+              <input
+                id="inicioParcial"
+                type="datetime-local"
+                name="inicioParcial"
+                [(ngModel)]="inicioParcial"
+                [disabled]="guardando"
+                required>
+
+            </div>
+
+            <div class="campo-formulario">
+
+              <label for="finParcial">
+                Finalización del cierre
+                <span class="campo-obligatorio">*</span>
+              </label>
+
+              <input
+                id="finParcial"
+                type="datetime-local"
+                name="finParcial"
+                [(ngModel)]="finParcial"
+                [disabled]="guardando"
+                required>
+
+            </div>
+
+          </div>
+
+          <div class="informacion-periodo">
+
+            <mat-icon>info_outline</mat-icon>
+
+            <p>
+              Podés registrar cierres de algunas horas
+              o de varios días consecutivos.
+            </p>
+
+          </div>
+
+        }
+
+
+        <!-- ==================================
+             MOTIVO
+        ================================== -->
+
+        <div class="campo-formulario">
+
+          <label for="motivoCierre">
+            Motivo del cierre
+            <span class="campo-obligatorio">*</span>
+          </label>
+
+          <textarea
+            id="motivoCierre"
+            name="motivoCierre"
+            [(ngModel)]="motivoCierre"
+            maxlength="500"
+            rows="4"
+            placeholder="Ej.: Mantenimiento de las instalaciones..."
+            [disabled]="guardando"
+            required>
+          </textarea>
+
+          <span class="campo-ayuda">
+            Máximo 500 caracteres.
+          </span>
+
+        </div>
+
+
+        <!-- ==================================
+             ADVERTENCIA
+        ================================== -->
+
+        <div class="advertencia-cierre">
+
+          <mat-icon>warning_amber</mat-icon>
+
+          <div>
+
+            <strong>
+              Importante
+            </strong>
+
+            <p>
+              Durante este período no se podrán
+              registrar nuevas reservas.
+
+              Si ya existen turnos vigentes,
+              el sistema impedirá confirmar el cierre
+              hasta que se resuelvan.
+            </p>
+
+          </div>
+
+        </div>
+
+
+        <!-- ==================================
+             ERRORES
+        ================================== -->
+
+        @if (errorFormulario) {
+
+          <div class="mensaje-error" role="alert">
+
+            <mat-icon>error_outline</mat-icon>
+
+            <span>{{ errorFormulario }}</span>
+
+          </div>
+
+        }
+
+
+        <!-- ==================================
+             ACCIONES
+        ================================== -->
+
+        <footer class="modal-acciones">
+
+          <button
+            type="button"
+            class="btn-cancelar"
+            (click)="cerrarFormulario()"
+            [disabled]="guardando">
+
+            Cancelar
+
+          </button>
+
+          <button
+            type="submit"
+            class="btn-guardar"
+            [disabled]="guardando">
+
+            @if (guardando) {
+
+              <mat-icon>hourglass_empty</mat-icon>
+              Guardando...
+
+            } @else {
+
+              <mat-icon>event_busy</mat-icon>
+              Programar cierre
+
+            }
+
+          </button>
+
+        </footer>
+
+      </form>
+
+    </section>
+
+  </div>
+
+}
+
+
+<!-- ======================================
+     MODAL CONFIRMAR ANULACIÓN
+====================================== -->
+
+@if (cierrePendiente; as cierre) {
+
+  <div class="modal-overlay">
+
+    <section
+      class="modal-contenido modal-confirmacion"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="titulo-confirmacion-cierre"
+      aria-describedby="descripcion-confirmacion-cierre">
+
+      <div class="confirmacion-icono">
+
+        <mat-icon>event_available</mat-icon>
+
+      </div>
+
+      <h2 id="titulo-confirmacion-cierre">
+        ¿Anular cierre del local?
+      </h2>
+
+      <p id="descripcion-confirmacion-cierre">
+
+        Vas a anular el cierre por
+
+        <strong>{{ cierre.motivo }}</strong>.
+
+        El período comprendido entre
+
+        <strong>
+          {{ formatearFechaHora(cierre.inicio) }}
+        </strong>
+
+        y
+
+        <strong>
+          {{ formatearFechaHora(cierre.fin) }}
+        </strong>
+
+        volverá a estar disponible para nuevas reservas,
+        siempre que se cumplan las demás condiciones
+        de la agenda.
+
+      </p>
+
+      <div class="modal-acciones">
+
+        <button
+          type="button"
+          class="btn-cancelar"
+          (click)="cerrarConfirmacion()"
+          [disabled]="guardando">
+
+          Volver
+
+        </button>
+
+        <button
+          type="button"
+          class="btn-guardar"
+          (click)="confirmarCancelacion()"
+          [disabled]="guardando">
+
+          @if (guardando) {
+
+            Anulando...
+
+          } @else {
+
+            Confirmar anulación
+
+          }
+
+        </button>
+
+      </div>
+
+    </section>
+
+  </div>
+
+}

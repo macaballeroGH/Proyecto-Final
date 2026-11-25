@@ -20,6 +20,12 @@ public class CrearMovimientoFinanzasDTO {
     private EstadoMovimientoEnums estado;
     private MetodoPagoEnums metodoPago;
     private Long idUsuario;
+
+    //Tipo de gasto anterior
     private TipoGastoEnums nombreGasto;
+
+    //Tipo de gasto dinámico
+    private Long idTipoGasto;
+
     private Long idCompra;
 }

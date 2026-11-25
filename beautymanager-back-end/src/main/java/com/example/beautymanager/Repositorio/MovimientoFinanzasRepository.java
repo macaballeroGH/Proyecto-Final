@@ -40,4 +40,8 @@ public interface MovimientoFinanzasRepository extends JpaRepository<MovimientoFi
     List<MovimientoFinanzasEntity> findByTipoMovimientoAndFechaGastoGreaterThanEqual(TipoMovimientoEnums tipoMovimiento, LocalDateTime fechaDesde);
 
     List<MovimientoFinanzasEntity> findByTipoMovimientoAndFechaGastoLessThanEqual(TipoMovimientoEnums tipoMovimiento, LocalDateTime fechaHasta);
+
+    long countByTipoGastoId(Long idTipoGasto);
+
+    boolean existsByTipoGastoId(Long idTipoGasto);
 }

@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 
 import com.example.beautymanager.Modelo.Enums.EstadoPagoEnums;
 import com.example.beautymanager.Modelo.Enums.MetodoPagoEnums;
+import com.example.beautymanager.Modelo.Enums.OrigenCobroEnums;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -43,6 +44,10 @@ public class PagoEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "estado", nullable = false)
     private EstadoPagoEnums estado;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "origen_cobro", length = 32)
+    private OrigenCobroEnums origenCobro;
 
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_turno", unique = true)

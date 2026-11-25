@@ -12,7 +12,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.example.beautymanager.Modelo.DTO.DebitarSaldoDTO;
 import com.example.beautymanager.Modelo.DTO.ObtenerBilleteraDTO;
-import com.example.beautymanager.Modelo.DTO.RecargarSaldoDTO;
 import com.example.beautymanager.Servicio.BilleteraService;
 
 @RestController
@@ -53,23 +52,6 @@ public class BilleteraController {
                 .getPrincipal();
 
         return ResponseEntity.ok(billeteraService.obtenerPorUsuario(idUsuario));
-    }
-
-    //=======================
-    //Recargar saldo
-    //=======================
-    @PutMapping("/recargar")
-    public ResponseEntity<ObtenerBilleteraDTO> recargarSaldo(@RequestBody RecargarSaldoDTO recargarSaldo){
-
-        Long idUsuario = (Long) SecurityContextHolder
-
-                .getContext()
-                .getAuthentication()
-                .getPrincipal();
-
-        recargarSaldo.setIdUsuario(idUsuario);
-
-        return ResponseEntity.ok(billeteraService.recargarSaldo(recargarSaldo));
     }
 
     //=======================

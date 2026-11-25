@@ -1,12 +1,12 @@
 package com.example.beautymanager.Repositorio;
 
+import java.math.BigDecimal;
+import java.util.List;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import com.example.beautymanager.Modelo.Entidad.ServicioEntity;
 import com.example.beautymanager.Modelo.Enums.EstadoServicioEnums;
-
-import java.math.BigDecimal;
-import java.util.List;
 
 public interface ServicioRepository extends JpaRepository<ServicioEntity, Long> {
     List<ServicioEntity> findByNombre(String nombre);
@@ -15,7 +15,10 @@ public interface ServicioRepository extends JpaRepository<ServicioEntity, Long> 
 
     List<ServicioEntity> findByEstado(EstadoServicioEnums estado);
 
-    List<ServicioEntity> findByEstadoAndCategoriaContainingIgnoreCase(EstadoServicioEnums estado, String nombre);
+    List<ServicioEntity> findByEstadoAndCategoriaNombreContainingIgnoreCase(
+    EstadoServicioEnums estado,
+    String nombre
+);
 
     List<ServicioEntity> findByCategoriaNombreContainingIgnoreCase(String nombre);
 

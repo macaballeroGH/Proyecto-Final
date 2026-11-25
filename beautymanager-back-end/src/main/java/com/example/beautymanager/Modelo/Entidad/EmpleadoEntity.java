@@ -2,7 +2,9 @@ package com.example.beautymanager.Modelo.Entidad;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 import com.example.beautymanager.Modelo.Enums.EspecialidadEmpleadoEnums;
 import com.example.beautymanager.Modelo.Enums.EstadoEmpleadoEnums;
@@ -16,13 +18,15 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.OneToMany;
-import jakarta.persistence.Table;
-import lombok.Getter;
-import lombok.Setter;
-import lombok.RequiredArgsConstructor;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.PrePersist;
+import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import lombok.Setter;
 
 @Entity
 @Getter
@@ -58,6 +62,10 @@ public class EmpleadoEntity {
 
     @OneToMany(mappedBy = "empleado", fetch = FetchType.LAZY)
     private List<HorarioEmpleadoEntity> horarios = new ArrayList<>();
+
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(name = "empleado_especialidad", schema = "beautymanager", joinColumns = @JoinColumn(name = "id_empleado"), inverseJoinColumns = @JoinColumn(name = "id_especialidad"))
+    private Set<EspecialidadEntity> especialidades = new LinkedHashSet<>();
 
     @PrePersist
     public void prePersist() {

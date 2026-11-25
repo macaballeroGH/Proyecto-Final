@@ -1,6 +1,7 @@
-import { TipoGastoEnum } from "../enums/tipoGasto";
+import { EstadoTipoGasto } from "../enums/estadoTipoGasto";
 
 export interface ActualizarTipoGasto {
-    nombreGasto: TipoGastoEnum;
-    descripcion: string;
+    nombreGasto?: string;
+    descripcion?: string;
+    estado?: EstadoTipoGasto;
 }

@@ -6,14 +6,34 @@ import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import com.example.beautymanager.Modelo.Entidad.TipoGastoEntity;
-import com.example.beautymanager.Modelo.Enums.TipoGastoEnums;
+import com.example.beautymanager.Modelo.Enums.EstadoTipoGastoEnums;
 
 public interface TipoGastoRepository extends JpaRepository<TipoGastoEntity, Long> {
-    Optional<TipoGastoEntity> findByNombreGasto(TipoGastoEnums nombreGasto);
+    
+    Optional<TipoGastoEntity> findByNombreGastoIgnoreCase(
+        String nombreGasto
+    );
 
-    boolean existsByNombreGasto(TipoGastoEnums nombreGasto);
+    boolean existsByNombreGastoIgnoreCase(
+        String nombreGasto
+    );
 
-    List<TipoGastoEntity> findByDescripcionContainingIgnoreCase(String descripcion);
+    boolean existsByNombreGastoIgnoreCaseAndIdNot(
+        String nombreGasto,
+        Long id
+    );
+
+    List<TipoGastoEntity> findByNombreGastoContainingIgnoreCase(
+        String nombreGasto
+    );
+
+    List<TipoGastoEntity> findByDescripcionContainingIgnoreCase(
+        String descripcion
+    );
 
     List<TipoGastoEntity> findAllByOrderByNombreGastoAsc();
+
+    List<TipoGastoEntity> findByEstado(
+        EstadoTipoGastoEnums estado
+    );
 }

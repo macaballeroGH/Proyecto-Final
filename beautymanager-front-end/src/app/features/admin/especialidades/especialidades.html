@@ -1,0 +1,498 @@
+
+<div class="especialidades-page">
+
+    <!-- ENCABEZADO -->
+    <header class="especialidades-header">
+
+        <div class="header-izquierda">
+
+            <button
+                type="button"
+                class="btn-volver"
+                (click)="volverEmpleados()"
+                aria-label="Volver a la gestion de empleados">
+
+                <mat-icon>arrow_back</mat-icon>
+            </button>
+
+            <div>
+                <h1>Especialidades</h1>
+
+                <p>
+                    Administrá las especialidades profesionales
+                    del centro estético.
+                </p>
+            </div>
+
+        </div>
+
+        <button
+            type="button"
+            class="btn-principal"
+            (click)="abrirNuevaEspecialidad()">
+
+            <mat-icon>add</mat-icon>
+            Nueva especialidad
+        </button>
+
+    </header>
+
+    <!-- MENSAJE DE ÉXITO -->
+    @if (mensajeExito) {
+
+        <div class="mensaje-exito" role="status">
+
+            <mat-icon>check_circle</mat-icon>
+
+            <span>{{ mensajeExito }}</span>
+
+            <button
+                type="button"
+                (click)="mensajeExito = ''"
+                aria-label="Cerrar mensaje">
+
+                <mat-icon>close</mat-icon>
+            </button>
+        </div>
+    }
+
+    <!-- ESTADÍSTICAS -->
+    <section class="especialidades-estadisticas">
+
+        <article class="estadistica-card">
+
+            <mat-icon>category</mat-icon>
+
+            <div>
+                <span>Total</span>
+                <strong>{{ especialidades.length }}</strong>
+            </div>
+        </article>
+
+        <article class="estadistica-card">
+
+            <mat-icon>check_circle</mat-icon>
+
+            <div>
+                <span>Activas</span>
+                <strong>{{ totalActivas }}</strong>
+            </div>
+        </article>
+
+        <article class="estadistica-card">
+
+            <mat-icon>block</mat-icon>
+
+            <div>
+                <span>Inactivas</span>
+                <strong>{{ totalInactivas }}</strong>
+            </div>
+        </article>
+
+    </section>
+
+    <!-- LISTADO -->
+    <section class="especialidades-panel">
+
+        <div class="panel-header">
+            <h2>Listado de especialidades</h2>
+
+            <button
+                type="button"
+                class="btn-secundario"
+                (click)="cargarEspecialidades()"
+                [disabled]="cargando">
+
+                <mat-icon>refresh</mat-icon>
+                Actualizar
+            </button>
+        </div>
+
+        <!-- FILTROS -->
+        <div class="filtros">
+
+            <div class="buscador">
+
+                <mat-icon>search</mat-icon>
+
+                <input
+                    type="search"
+                    placeholder="Buscar especialidad..."
+                    aria-label="Buscar especialidad"
+                    [(ngModel)]="textoBusqueda">
+            </div>
+
+            <select
+                [(ngModel)]="filtroEstado"
+                aria-label="Filtrar por estado">
+
+                <option [ngValue]="''">
+                    Todos los estados
+                </option>
+
+                <option [ngValue]="estadoActivo">
+                    Activas
+                </option>
+
+                <option [ngValue]="estadoInactivo">
+                    Inactivas
+                </option>
+            </select>
+
+            <button
+                type="button"
+                class="btn-secundario"
+                (click)="limpiarFiltros()">
+
+                <mat-icon>filter_alt_off</mat-icon>
+                Limpiar
+            </button>
+
+        </div>
+
+        <!-- RESULTADOS -->
+        @if (cargando) {
+
+            <div class="estado-vacio">
+                <p>Cargando especialidades...</p>
+            </div>
+
+        } @else if (errorCarga) {
+
+            <div class="estado-vacio error">
+                <mat-icon>error_outline</mat-icon>
+                <p>{{ errorCarga }}</p>
+
+                <button
+                    type="button"
+                    class="btn-secundario"
+                    (click)="cargarEspecialidades()">
+                    Reintentar
+                </button>
+            </div>
+
+        } @else if (especialidadesFiltradas.length === 0) {
+
+            <div class="estado-vacio">
+                <mat-icon>search_off</mat-icon>
+                <p>No se encontraron especialidades.</p>
+            </div>
+
+        } @else {
+
+            <div class="tabla-contenedor">
+
+                <table class="especialidades-tabla">
+
+                    <thead>
+                        <tr>
+                            <th>Especialidad</th>
+                            <th>Descripción</th>
+                            <th>Estado</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        @for (
+                            especialidad of especialidadesFiltradas;
+                            track especialidad.id
+                        ) {
+
+                            <tr>
+
+                                <td>
+                                    <strong>
+                                        {{ especialidad.nombre }}
+                                    </strong>
+                                </td>
+
+                                <td>
+                                    {{
+                                        especialidad.descripcion ||
+                                        'Sin descripción'
+                                    }}
+                                </td>
+
+                                <td>
+
+                                    <span
+                                        class="estado-badge"
+                                        [class.activo]="especialidad.estado === estadoActivo"
+                                        [class.inactivo]="especialidad.estado === estadoInactivo">
+
+                                        {{
+                                            especialidad.estado === estadoActivo
+                                                ? 'Activa'
+                                                : 'Inactiva'
+                                        }}
+                                    </span>
+
+                                </td>
+
+                                <td>
+
+                                    <div class="acciones">
+
+                                        <button
+                                            type="button"
+                                            class="btn-accion"
+                                            (click)="abrirEditarEspecialidad(especialidad)">
+
+                                            <mat-icon>edit</mat-icon>
+                                            Editar
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            class="btn-accion"
+                                            (click)="solicitarCambioEstado(especialidad)">
+
+                                            <mat-icon>
+                                                {{
+                                                    especialidad.estado === estadoActivo
+                                                        ? 'block'
+                                                        : 'check_circle'
+                                                }}
+                                            </mat-icon>
+
+                                            {{
+                                                especialidad.estado === estadoActivo
+                                                    ? 'Desactivar'
+                                                    : 'Activar'
+                                            }}
+                                        </button>
+
+                                    </div>
+
+                                </td>
+
+                            </tr>
+                        }
+
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        <p class="total-resultados">
+            {{ especialidadesFiltradas.length }} especialidades encontradas
+        </p>
+
+    </section>
+</div>
+
+
+<!-- MODAL CREAR / EDITAR -->
+@if (mostrarFormulario) {
+
+    <div
+        class="especialidad-modal-overlay"
+        (click)="cerrarFormulario()">
+
+        <div
+            class="especialidad-modal"
+            role="dialog"
+            aria-modal="true"
+            [attr.aria-label]="modoEdicion ? 'Editar especialidad' : 'Nueva especialidad'"
+            (click)="$event.stopPropagation()">
+
+            <div class="modal-header">
+
+                <div>
+                    <h2>
+                        {{
+                            modoEdicion
+                                ? 'Editar especialidad'
+                                : 'Nueva especialidad'
+                        }}
+                    </h2>
+
+                    <p>
+                        Completá los datos de la especialidad.
+                    </p>
+                </div>
+
+                <button
+                    type="button"
+                    class="btn-cerrar"
+                    (click)="cerrarFormulario()"
+                    [disabled]="guardando"
+                    aria-label="Cerrar">
+
+                    <mat-icon>close</mat-icon>
+                </button>
+
+            </div>
+
+            <form (ngSubmit)="guardarEspecialidad()">
+
+                <div class="modal-body">
+
+                    <div class="campo">
+
+                        <label for="nombreEspecialidad">
+                            Nombre de la especialidad *
+                        </label>
+
+                        <input
+                            id="nombreEspecialidad"
+                            name="nombre"
+                            type="text"
+                            maxlength="150"
+                            placeholder="Ej. Tratamientos capilares"
+                            [(ngModel)]="formulario.nombre"
+                            [disabled]="guardando"
+                            required>
+                    </div>
+
+                    <div class="campo">
+
+                        <label for="descripcionEspecialidad">
+                            Descripción
+                        </label>
+
+                        <textarea
+                            id="descripcionEspecialidad"
+                            name="descripcion"
+                            rows="4"
+                            maxlength="1000"
+                            placeholder="Describí esta especialidad..."
+                            [(ngModel)]="formulario.descripcion"
+                            [disabled]="guardando">
+                        </textarea>
+                    </div>
+
+                    @if (errorFormulario) {
+
+                        <div class="mensaje-error" role="alert">
+                            <mat-icon>error_outline</mat-icon>
+                            {{ errorFormulario }}
+                        </div>
+                    }
+
+                </div>
+
+                <div class="modal-footer">
+
+                    <button
+                        type="button"
+                        class="btn-secundario"
+                        (click)="cerrarFormulario()"
+                        [disabled]="guardando">
+
+                        Cancelar
+                    </button>
+
+                    <button
+                        type="submit"
+                        class="btn-principal"
+                        [disabled]="!formularioValido()">
+
+                        <mat-icon>
+                            {{ modoEdicion ? 'save' : 'add' }}
+                        </mat-icon>
+
+                        {{
+                            guardando
+                                ? 'Guardando...'
+                                : modoEdicion
+                                    ? 'Guardar cambios'
+                                    : 'Crear especialidad'
+                        }}
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+}
+
+
+<!-- CONFIRMACIÓN DE ESTADO -->
+@if (especialidadPendiente) {
+
+    <div
+        class="especialidad-modal-overlay"
+        (click)="cerrarConfirmacion()">
+
+        <div
+            class="especialidad-modal modal-confirmacion"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Confirmar cambio de estado"
+            (click)="$event.stopPropagation()">
+
+            <div class="modal-header">
+                <h2>Confirmar cambio de estado</h2>
+            </div>
+
+            <div class="modal-body">
+
+                <p>
+                    ¿Querés
+                    {{
+                        especialidadPendiente.estado === estadoActivo
+                            ? 'desactivar'
+                            : 'activar'
+                    }}
+                    la especialidad
+                    <strong>
+                        {{ especialidadPendiente.nombre }}
+                    </strong>?
+                </p>
+
+                @if (especialidadPendiente.estado === estadoActivo) {
+
+                    <p class="advertencia">
+                        Al desactivar esta especialidad, dejará de
+                        habilitar nuevas reservas para las empleadas
+                        que dependan de ella. Los turnos ya registrados
+                        permanecerán guardados.
+                    </p>
+                }
+
+                @if (errorEstado) {
+
+                    <div class="mensaje-error" role="alert">
+                        <mat-icon>error_outline</mat-icon>
+                        {{ errorEstado }}
+                    </div>
+                }
+
+            </div>
+
+            <div class="modal-footer">
+
+                <button
+                    type="button"
+                    class="btn-secundario"
+                    (click)="cerrarConfirmacion()"
+                    [disabled]="cambiandoEstado">
+
+                    Cancelar
+                </button>
+
+                <button
+                    type="button"
+                    class="btn-principal"
+                    (click)="confirmarCambioEstado()"
+                    [disabled]="cambiandoEstado">
+
+                    <mat-icon>check</mat-icon>
+
+                    {{
+                        cambiandoEstado
+                            ? 'Procesando...'
+                            : 'Confirmar'
+                    }}
+                </button>
+
+            </div>
+
+        </div>
+    </div>
+}

@@ -4,7 +4,9 @@ import { FormsModule } from '@angular/forms';
 import { BilleteraService } from '../../../core/services/billetera';
 import { ObtenerBilletera } from '../../../core/models/obtener-billetera';
 import { ObtenerMovimientoBilletera } from '../../../core/models/obtener-movimiento-billetera';
-import { RecargarSaldo } from '../../../core/models/recargar-saldo';
+import { BancoSimuladoService } from '../../../core/services/banco-simulado';
+import { ObtenerCuentaBancariaSimulada } from '../../../core/models/obtener-cuenta-bancaria-simulada';
+import { RecargarDesdeBanco } from '../../../core/models/recargar-desde-banco';
 import { MovimientoBilletera } from '../../../core/enums/movimientoBilletera';
 import { MatIconModule } from "@angular/material/icon";
 import { Router } from '@angular/router';
@@ -43,6 +45,18 @@ export class Billetera implements OnInit{
 
   errorRecarga = '';
 
+  cuentaBancaria = signal<ObtenerCuentaBancariaSimulada | null>(null);
+
+cargandoCuentaBancaria = signal(false);
+
+errorCuentaBancaria = signal('');
+
+mensajeRecarga = '';
+
+codigoOperacionRecarga: string | null = null;
+
+montoOperacionPendiente: number | null = null;
+
   readonly montoMinimo = 1;
 
   readonly montoMaximo = 1000000;
@@ -53,8 +67,8 @@ export class Billetera implements OnInit{
 
   constructor(
   private billeteraService: BilleteraService,
-  private router: Router
-) {
+  private router: Router, private bancoSimuladoService: BancoSimuladoService,
+){
 
   const navegacion = this.router.currentNavigation();
 
@@ -238,15 +252,81 @@ export class Billetera implements OnInit{
   // MODAL DE RECARGA
   // =========================================
 
+  
+  // =========================================
+  // CARGAR CUENTA BANCARIA SIMULADA
+  // =========================================
+
+  cargarCuentaBancaria(): void {
+
+    this.cargandoCuentaBancaria.set(true);
+
+    this.errorCuentaBancaria.set('');
+
+    this.bancoSimuladoService.obtenerMiCuenta().subscribe({
+
+      next: (cuenta) => {
+
+        this.cuentaBancaria.set(cuenta);
+
+        this.cargandoCuentaBancaria.set(false);
+      },
+
+      error: (error) => {
+
+        console.error(
+          'Error al cargar la cuenta bancaria simulada:',
+          error
+        );
+
+        this.cuentaBancaria.set(null);
+
+        this.errorCuentaBancaria.set(
+          'No se pudo consultar la cuenta bancaria simulada.'
+        );
+
+        this.cargandoCuentaBancaria.set(false);
+      }
+
+    });
+  }
+
+
+  // =========================================
+  // IDENTIFICADOR VISUAL DE TARJETA FICTICIA
+  // =========================================
+
+  obtenerUltimosDigitosCuenta(): string {
+
+    const id = this.cuentaBancaria()?.idCuenta;
+
+    if (id === undefined || id === null) {
+      return '----';
+    }
+
+    return String(id).padStart(4, '0').slice(-4);
+  }
+
+
+  // =========================================
+  // MODAL DE RECARGA
+  // =========================================
+
   abrirModalRecarga(): void {
 
-    this.montoRecarga = null;
+    //Si existe un reintento pendiente,
+    //conservar el importe y su identificador.
+
+    this.montoRecarga =
+      this.montoOperacionPendiente ?? null;
 
     this.errorRecarga = '';
 
     this.mostrarModalRecarga = true;
 
+    this.cargarCuentaBancaria();
   }
+
 
   cerrarModalRecarga(): void {
 
@@ -259,20 +339,54 @@ export class Billetera implements OnInit{
     this.montoRecarga = null;
 
     this.errorRecarga = '';
-
   }
 
+
   // =========================================
-  // RECARGAR SALDO
+  // CAMBIAR IMPORTE DE RECARGA
+  // =========================================
+
+  alCambiarMontoRecarga(): void {
+
+    this.errorRecarga = '';
+
+    //Un importe diferente representa una
+    //nueva operación, con otro identificador.
+
+    if (
+      this.montoRecarga !== this.montoOperacionPendiente
+    ) {
+      this.codigoOperacionRecarga = null;
+
+      this.montoOperacionPendiente = null;
+    }
+  }
+
+
+  // =========================================
+  // RECARGAR DESDE BANCO SIMULADO
   // =========================================
 
   recargarSaldo(): void {
 
+    if (this.recargandoSaldo) {
+      return;
+    }
+
     this.errorRecarga = '';
+
+    const cuenta = this.cuentaBancaria();
+
+    if (!cuenta || this.cargandoCuentaBancaria()) {
+
+      this.errorRecarga =
+        'La cuenta bancaria todavía no está disponible.';
+
+      return;
+    }
 
     if (
       this.montoRecarga === null ||
-      this.montoRecarga === undefined ||
       !Number.isFinite(this.montoRecarga)
     ) {
 
@@ -281,7 +395,9 @@ export class Billetera implements OnInit{
       return;
     }
 
-    if (this.montoRecarga < this.montoMinimo) {
+    const monto = this.montoRecarga;
+
+    if (monto < this.montoMinimo) {
 
       this.errorRecarga =
         `El monto mínimo es $${this.montoMinimo}.`;
@@ -289,7 +405,7 @@ export class Billetera implements OnInit{
       return;
     }
 
-    if (this.montoRecarga > this.montoMaximo) {
+    if (monto > this.montoMaximo) {
 
       this.errorRecarga =
         `El monto máximo es $${this.montoMaximo}.`;
@@ -297,17 +413,60 @@ export class Billetera implements OnInit{
       return;
     }
 
-    if (this.recargandoSaldo) {
+    const centavos = monto * 100;
+
+    if (
+      Math.abs(centavos - Math.round(centavos)) > 0.000001
+    ) {
+
+      this.errorRecarga =
+        'El importe no puede tener más de dos decimales.';
+
       return;
     }
 
-    const recarga: RecargarSaldo = {
-      monto: this.montoRecarga
+    //======================================
+    // Comprobar fondos de la cuenta
+    //======================================
+
+    if (monto > cuenta.saldo) {
+
+      this.errorRecarga =
+        'No tenés fondos suficientes en la cuenta bancaria simulada.';
+
+      return;
+    }
+
+    //======================================
+    // Identificador único de la operación
+    //======================================
+
+    if (
+      !this.codigoOperacionRecarga ||
+      this.montoOperacionPendiente !== monto
+    ) {
+
+      this.codigoOperacionRecarga = crypto.randomUUID();
+
+      this.montoOperacionPendiente = monto;
+    }
+
+    const recarga: RecargarDesdeBanco = {
+
+      monto: monto,
+
+      codigoOperacion: this.codigoOperacionRecarga
     };
+
+    //======================================
+    // Solicitar transferencia al backend
+    //======================================
 
     this.recargandoSaldo = true;
 
-    this.billeteraService.recargarSaldo(recarga).subscribe({
+    this.mensajeRecarga = '';
+
+    this.bancoSimuladoService.recargar(recarga).subscribe({
 
       next: (billetera) => {
 
@@ -319,30 +478,45 @@ export class Billetera implements OnInit{
 
         this.montoRecarga = null;
 
+        this.codigoOperacionRecarga = null;
+
+        this.montoOperacionPendiente = null;
+
         this.errorRecarga = '';
+
+        this.mensajeRecarga =
+          'Recarga realizada correctamente. ' +
+          'El dinero fue transferido desde tu cuenta bancaria simulada.';
+
+        this.cargarBilletera();
 
         this.cargarMovimientos();
 
+        this.cargarCuentaBancaria();
       },
 
       error: (error) => {
 
         console.error(
-          'Error al recargar saldo:',
+          'Error al recargar desde el banco simulado:',
           error
         );
 
         this.recargandoSaldo = false;
 
         this.errorRecarga =
+          error?.error?.mensaje ||
           error?.error?.message ||
-          'No se pudo realizar la recarga. Intentá nuevamente.';
+          'No se pudo confirmar la recarga. Podés reintentar con el mismo importe.';
 
+        //No se borra codigoOperacionRecarga.
+        //Si se reintenta el mismo importe,
+        //se conserva el identificador original.
       }
 
     });
-
   }
+
 
   // =========================================
   // MODAL DE MOVIMIENTOS

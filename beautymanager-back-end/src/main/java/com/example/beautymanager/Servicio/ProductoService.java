@@ -5,7 +5,9 @@ import java.util.List;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.example.beautymanager.Modelo.DTO.ActualizarProductoDTO;
+import com.example.beautymanager.Modelo.DTO.AumentoMasivoPreciosDTO;
 import com.example.beautymanager.Modelo.DTO.CrearProductoDTO;
+import com.example.beautymanager.Modelo.DTO.DetalleAumentoMasivoDTO;
 import com.example.beautymanager.Modelo.DTO.ObtenerProductoDTO;
 import com.example.beautymanager.Modelo.Entidad.ProductoEntity;
 
@@ -30,4 +32,14 @@ public interface ProductoService {
     void actualizarFotoProducto(Long idProducto, MultipartFile foto);
 
     void eliminarFotoProducto(Long idProducto);
+
+
+    List<DetalleAumentoMasivoDTO> previsualizarAumentoMasivo(
+        AumentoMasivoPreciosDTO datos
+    );
+
+    List<DetalleAumentoMasivoDTO> aplicarAumentoMasivo(
+        AumentoMasivoPreciosDTO datos
+    );
+
 }

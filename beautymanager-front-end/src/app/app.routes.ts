@@ -18,6 +18,7 @@ import { InicioEmpleado } from "./features/empleados/inicio/inicio";
 import { AgendaAdmin } from "./features/admin/agenda/agenda";
 import { AgendaCliente } from "./features/clientes/agenda/agenda";
 import { AgendaEmpleado } from "./features/empleados/agenda/agenda";
+import { CierresLocalAdmin } from "./features/admin/cierre-local/cierre-local";
 import { ReservaTurno } from "./features/clientes/reserva-turno/reserva-turno";
 
 import { authGuard } from "./core/guards/auth-guard";
@@ -40,6 +41,9 @@ import { TratamientosEmpleado } from "./features/empleados/tratamientos/tratamie
 import { CategoriaAdmin } from "./features/admin/categoria/categoria";
 import { ServiciosAdmin } from "./features/admin/servicios/servicios";
 import { AuditoriaAdmin } from "./features/admin/auditoria/auditoria";
+import { EspecialidadesAdmin } from "./features/admin/especialidades/especialidades";
+import { TipoGastoAdmin } from './features/admin/tipo-gasto/tipo-gasto';
+import { MotivosReintegro } from './features/admin/motivos-reintegro/motivos-reintegro';
 
 export const routes: Routes = [
     {
@@ -99,6 +103,10 @@ export const routes: Routes = [
                         component: CategoriaAdmin
                     },
                     {
+                        path: 'especialidades',
+                        component: EspecialidadesAdmin
+                    },
+                    {
                         path: 'servicios',
                         component: ServiciosAdmin
                     },
@@ -129,6 +137,18 @@ export const routes: Routes = [
                     {
                         path: 'gastos',
                         component: Gastos
+                    },
+                    {
+                        path: 'tipos-gasto',
+                        component: TipoGastoAdmin
+                    },
+                    {
+                        path: 'motivos-reintegro',
+                        component: MotivosReintegro
+                    },
+                    {
+                        path: 'cierres-local',
+                        component: CierresLocalAdmin
                     },
                     {
                         path: 'estadisticas',

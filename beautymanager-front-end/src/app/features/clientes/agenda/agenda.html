@@ -595,22 +595,28 @@
                                 track dia.getTime()
                             ) {
 
-                                <button
-                                    type="button"
-                                    class="dia-selector"
-                                    [class.otro-mes]="
-                                        dia.getMonth() !== mesSelector.getMonth()
-                                    "
-                                    [class.dia-hoy-selector]="esHoy(dia)"
-                                    [class.dia-seleccionado]="esFechaSeleccionada(dia)"
-                                    [class.dia-pasado]="esFechaPasada(dia)"
-                                    [disabled]="esFechaPasada(dia)"
-                                    (click)="seleccionarDia(dia)"
-                                >
+                                
+<button
+    type="button"
+    class="dia-selector"
+    [class.otro-mes]="
+        dia.getMonth() !== mesSelector.getMonth()
+    "
+    [class.dia-hoy-selector]="esHoy(dia)"
+    [class.dia-seleccionado]="esFechaSeleccionada(dia)"
+    [class.dia-pasado]="
+        esFechaPasada(dia) ||
+        superaFechaMaxima(dia)
+    "
+    [disabled]="
+        esFechaPasada(dia) ||
+        superaFechaMaxima(dia)
+    "
+    (click)="seleccionarDia(dia)"
+>
+    {{ dia | date:'d' }}
+</button>
 
-                                    {{ dia | date:'d' }}
-
-                                </button>
 
                             }
 
@@ -788,15 +794,127 @@
 
             </section>
 
-            <footer class="detalle-cliente-footer">
-                <button
-                    type="button"
-                    (click)="cerrarDetalleTurnoCliente()">
-                    Cerrar
-                </button>
-            </footer>
+            
+@if (errorCancelacionTurno) {
+
+    <div
+        class="mensaje-reprogramacion mensaje-error"
+        role="alert"
+    >
+        <mat-icon>error_outline</mat-icon>
+
+        <span>
+            {{ errorCancelacionTurno }}
+        </span>
+    </div>
+
+}
+
+<footer class="detalle-cliente-footer">
+
+    @if (puedeCancelarTurno(turnoSeleccionado)) {
+
+        <button
+            type="button"
+            [disabled]="cancelandoTurno"
+            (click)="solicitarCancelacionTurno()"
+        >
+            {{ cancelandoTurno ? 'Cancelando...' : 'Cancelar turno' }}
+        </button>
+
+    }
+
+    <button
+        type="button"
+        [disabled]="cancelandoTurno"
+        (click)="cerrarDetalleTurnoCliente()"
+    >
+        Cerrar
+    </button>
+
+</footer>
+
 
         </article>
+
+        @if (mostrarConfirmacionCancelacion) {
+
+    <div
+        class="confirmacion-cancelacion-overlay"
+        (click)="$event.stopPropagation()"
+    >
+
+        <section
+            class="confirmacion-cancelacion-card"
+            role="alertdialog"
+            aria-labelledby="titulo-confirmacion-cancelacion"
+            aria-describedby="descripcion-confirmacion-cancelacion"
+        >
+
+            <div class="confirmacion-cancelacion-icono">
+                <mat-icon>event_busy</mat-icon>
+            </div>
+
+            <h2 id="titulo-confirmacion-cancelacion">
+                ¿Cancelar mi turno?
+            </h2>
+
+            <p
+                id="descripcion-confirmacion-cancelacion"
+                class="confirmacion-cancelacion-descripcion"
+            >
+                Estás por cancelar tu reserva.
+                Revisá el reintegro antes de confirmar.
+            </p>
+
+            <div class="confirmacion-cancelacion-reintegro">
+
+                <span>
+                    Reintegro estimado
+                </span>
+
+                <strong>
+                    {{ porcentajeReintegroEstimado }}%
+                </strong>
+
+                <span class="confirmacion-cancelacion-importe">
+                    $ {{ montoReintegroEstimado | number:'1.2-2' }}
+                </span>
+
+            </div>
+
+            <p class="confirmacion-cancelacion-advertencia">
+                <mat-icon>info_outline</mat-icon>
+                Esta acción no se puede deshacer.
+            </p>
+
+            <div class="confirmacion-cancelacion-acciones">
+
+                <button
+                    type="button"
+                    class="btn-volver-cancelacion"
+                    [disabled]="cancelandoTurno"
+                    (click)="cerrarConfirmacionCancelacion()"
+                >
+                    Volver
+                </button>
+
+                <button
+                    type="button"
+                    class="btn-confirmar-cancelacion"
+                    [disabled]="cancelandoTurno"
+                    (click)="cancelarTurnoCliente()"
+                >
+                    Confirmar cancelación
+                </button>
+
+            </div>
+
+        </section>
+
+    </div>
+
+}
     </dialog>
 }
 

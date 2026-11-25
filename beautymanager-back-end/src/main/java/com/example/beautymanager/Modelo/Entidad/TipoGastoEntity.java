@@ -3,7 +3,7 @@ package com.example.beautymanager.Modelo.Entidad;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.example.beautymanager.Modelo.Enums.TipoGastoEnums;
+import com.example.beautymanager.Modelo.Enums.EstadoTipoGastoEnums;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import jakarta.persistence.Column;
@@ -21,19 +21,42 @@ import lombok.Data;
 @Data
 @Table(name = "tipo_gasto", schema = "beautymanager")
 public class TipoGastoEntity {
+    
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id_tipoGasto")
     private Long id;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "nombre_gasto", nullable = false)
-    private TipoGastoEnums nombreGasto;
+    //==================================
+    //Nombre dinámico
+    //==================================
+    @Column(
+        name = "nombre_gasto",
+        nullable = false,
+        length = 150
+    )
+    private String nombreGasto;
 
     @Column(name = "descripcion", length = 500)
     private String descripcion;
 
-    @JsonIgnore 
+    //==================================
+    //Estado del tipo de gasto
+    //==================================
+    @Enumerated(EnumType.STRING)
+    @Column(
+        name = "estado",
+        nullable = false,
+        length = 10
+    )
+    private EstadoTipoGastoEnums estado =
+            EstadoTipoGastoEnums.ACTIVO;
+
+    //==================================
+    //Movimientos históricos
+    //==================================
+    @JsonIgnore
     @OneToMany(mappedBy = "tipoGasto")
-    private List<MovimientoFinanzasEntity> movimientosFinanzas = new ArrayList<>();
+    private List<MovimientoFinanzasEntity> movimientosFinanzas =
+            new ArrayList<>();
 }

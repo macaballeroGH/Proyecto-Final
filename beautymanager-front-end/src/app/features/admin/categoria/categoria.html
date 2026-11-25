@@ -257,6 +257,8 @@
 
                             <th>Descripción</th>
 
+                            <th>Especialidades</th>
+
                             <th>Estado</th>
 
                             <th class="columna-acciones">
@@ -296,6 +298,36 @@
                                     {{ categoria.descripcion || 'Sin descripción' }}
 
                                 </td>
+
+
+<td>
+
+    <div class="categoria-especialidades-badges">
+
+        @for (
+            especialidad of categoria.especialidades ?? [];
+            track especialidad.id
+        ) {
+
+            <span
+                class="categoria-especialidad-badge"
+                [class.inactiva]="especialidad.estado === 'INACTIVO'"
+            >
+                {{ especialidad.nombre }}
+            </span>
+
+        } @empty {
+
+            <span class="categoria-sin-especialidades">
+                Sin especialidades
+            </span>
+
+        }
+
+    </div>
+
+</td>
+
 
                                 <td>
 
@@ -556,6 +588,99 @@
 
                         <textarea id="descripcionCategoria" name="descripcion" rows="4" placeholder="Describí los servicios que incluye esta categoría..." [(ngModel)]="formularioCategoria.descripcion" [disabled]="guardandoCategoria"></textarea>
                     </div>
+
+
+<!-- ESPECIALIDADES DE LA CATEGORÍA -->
+<div class="categoria-campo">
+
+    <label>
+        Especialidades habilitadas
+        <span class="campo-obligatorio">*</span>
+    </label>
+
+    <p class="campo-ayuda">
+        Seleccioná las especialidades que pueden realizar
+        los servicios de esta categoría.
+    </p>
+
+    @if (cargandoEspecialidades) {
+
+        <p class="campo-ayuda">
+            Cargando especialidades...
+        </p>
+
+    } @else if (errorEspecialidades) {
+
+        <div class="categoria-formulario-error" role="alert">
+
+            <mat-icon>error_outline</mat-icon>
+
+            <span>{{ errorEspecialidades }}</span>
+
+        </div>
+
+    } @else {
+
+        <div
+            class="categoria-lista-especialidades"
+            role="group"
+            aria-label="Especialidades habilitadas"
+        >
+
+            @for (
+                especialidad of especialidadesActivas;
+                track especialidad.id
+            ) {
+
+                <label class="categoria-especialidad-opcion">
+
+                    <input
+                        type="checkbox"
+                        [checked]="especialidadSeleccionada(
+                            especialidad.id
+                        )"
+                        [disabled]="guardandoCategoria"
+                        (change)="alternarEspecialidad(
+                            especialidad.id,
+                            $any($event.target).checked
+                        )"
+                    >
+
+                    <span>{{ especialidad.nombre }}</span>
+
+                </label>
+
+            } @empty {
+
+                <p class="campo-ayuda">
+                    No hay especialidades activas disponibles.
+                </p>
+
+            }
+
+        </div>
+
+        <p class="campo-ayuda">
+            {{
+                formularioCategoria.especialidadesIds?.length ?? 0
+            }}
+            especialidades seleccionadas
+        </p>
+
+        @if (
+            (formularioCategoria.especialidadesIds?.length ?? 0) === 0
+        ) {
+
+            <small class="categoria-aviso-especialidades">
+                Seleccioná al menos una especialidad
+                para guardar la categoría.
+            </small>
+
+        }
+    }
+
+</div>
+
 
                     <div class="categoria-campo">
 

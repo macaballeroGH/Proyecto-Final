@@ -3,6 +3,7 @@ package com.example.beautymanager.Servicio.servicioImpl;
 import java.math.BigDecimal;
 import java.util.List;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import com.example.beautymanager.Modelo.DTO.ActualizarPagoDTO;
@@ -19,6 +20,7 @@ import com.example.beautymanager.Modelo.Enums.EstadoMovimientoEnums;
 import com.example.beautymanager.Modelo.Enums.EstadoPagoEnums;
 import com.example.beautymanager.Modelo.Enums.EstadoTurnoEnums;
 import com.example.beautymanager.Modelo.Enums.MetodoPagoEnums;
+import com.example.beautymanager.Modelo.Enums.OrigenCobroEnums;
 import com.example.beautymanager.Modelo.Enums.TipoMovimientoEnums;
 import com.example.beautymanager.Modelo.Enums.TipoPagoEnums;
 import com.example.beautymanager.Repositorio.ClienteRepository;
@@ -50,7 +52,10 @@ public class PagoServiceImpl implements PagoService {
 
     private final ClienteRepository clienteRepository;
 
-    public PagoServiceImpl(PagoRepository pagoRepository, TurnoRepository turnoRepository, BilleteraService billeteraService, MovimientoFinanzasRepository movimientoFinanzasRepository, CompraRepository compraRepository, UsuarioRepository usuarioRepository, ClienteRepository clienteRepository){
+    private final Long idUsuarioAdministrador;
+
+    public PagoServiceImpl(PagoRepository pagoRepository, TurnoRepository turnoRepository, BilleteraService billeteraService, MovimientoFinanzasRepository movimientoFinanzasRepository, CompraRepository compraRepository, UsuarioRepository usuarioRepository, ClienteRepository clienteRepository, @Value("${beautymanager.cobros.admin-usuario-id}")
+Long idUsuarioAdministrador){
 
         this.pagoRepository = pagoRepository;
 
@@ -65,6 +70,8 @@ public class PagoServiceImpl implements PagoService {
         this.usuarioRepository = usuarioRepository;
 
         this.clienteRepository = clienteRepository;
+
+        this.idUsuarioAdministrador = idUsuarioAdministrador;
     }
 
     //=======================
@@ -86,12 +93,26 @@ public class PagoServiceImpl implements PagoService {
             throw new BusinessException("Debe indicar un turno");
         }
 
-        TurnoEntity turno = turnoRepository.findById(crearPago.getIdTurno())
-            .orElseThrow(() -> new BusinessException("Turno no encontrado"));
+        
+TurnoEntity turno = turnoRepository
+    .buscarPorIdConBloqueo(crearPago.getIdTurno())
+    .orElseThrow(() ->
+        new BusinessException("Turno no encontrado")
+    );
 
-        if(turno.getEstadoTurno() == EstadoTurnoEnums.CANCELADO){
-            throw new BusinessException("No se puede pagar un turno cancelado");
-        }
+
+        
+EstadoTurnoEnums estado = turno.getEstadoTurno();
+
+if (
+    estado != EstadoTurnoEnums.PENDIENTE &&
+    estado != EstadoTurnoEnums.CONFIRMADO
+) {
+    throw new BusinessException(
+        "Solo se pueden crear pagos para turnos "
+        + "pendientes o confirmados"
+    );
+}
 
         if(pagoRepository.findByTurnoId(turno.getId()).isPresent()){
             throw new BusinessException("El turno ya tiene un pago");
@@ -101,11 +122,12 @@ public class PagoServiceImpl implements PagoService {
             throw new BusinessException("El turno no tiene servicios");
         }
 
-        BigDecimal total = turno.getServicios().stream().map(ts -> ts.getServicio().getPrecio()).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal total = turno.getPrecioTotal();
 
-        if(total.compareTo(BigDecimal.ZERO) <= 0){
-            throw new BusinessException("Monto invalido");
+        if (total == null || total.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new BusinessException("El turno no tiene un importe válido para generar el pago");
         }
+
 
         PagoEntity pago = new PagoEntity();
 
@@ -163,111 +185,247 @@ public class PagoServiceImpl implements PagoService {
     @Transactional
     public ObtenerPagoDTO pagar(Long idUsuario, Long idPago) {
 
-        if(idUsuario == null){
-            throw new BusinessException("El usuario es obligatorio");
+        //====================================
+    //Validar identificadores
+    //====================================
+
+    if (idUsuario == null || idUsuario <= 0) {
+        throw new BusinessException(
+            "El usuario es obligatorio"
+        );
+    }
+
+    if (idPago == null || idPago <= 0) {
+        throw new BusinessException(
+            "El pago es obligatorio"
+        );
+    }
+
+    //====================================
+    //Obtener clienta
+    //====================================
+
+    UsuarioEntity usuario = usuarioRepository
+        .findById(idUsuario)
+        .orElseThrow(() ->
+            new BusinessException("Usuario no encontrado")
+        );
+
+    ClienteEntity cliente = clienteRepository
+        .findByUsuario(usuario)
+        .orElseThrow(() ->
+            new BusinessException(
+                "El usuario no tiene perfil de clienta"
+            )
+        );
+
+    //====================================
+    //Bloquear clienta
+    //====================================
+
+    clienteRepository.bloquearParaReserva(cliente.getId())
+        .orElseThrow(() ->
+            new BusinessException("Clienta no encontrada")
+        );
+
+    //====================================
+    //Bloquear pago
+    //====================================
+
+
+//====================================
+//Bloquear turno antes que el pago
+//====================================
+
+pagoRepository.buscarIdTurnoAsociado(idPago)
+    .ifPresent(idTurno -> {
+
+        turnoRepository.buscarPorIdConBloqueo(idTurno)
+            .orElseThrow(() ->
+                new BusinessException(
+                    "Turno asociado al pago no encontrado"
+                )
+            );
+    });
+
+//====================================
+//Bloquear pago
+//====================================
+
+PagoEntity pago = pagoRepository
+    .buscarPorIdConBloqueo(idPago)
+    .orElseThrow(() ->
+        new BusinessException("Pago no encontrado")
+    );
+
+    //====================================
+    //Validar pertenencia
+    //====================================
+
+    if (
+        pago.getTurno() != null &&
+        !pago.getTurno().getCliente().getId()
+            .equals(cliente.getId())
+    ) {
+        throw new BusinessException(
+            "No podés pagar un turno que no te pertenece"
+        );
+    }
+
+    if (
+        pago.getCompra() != null &&
+        !pago.getCompra().getCliente().getId()
+            .equals(cliente.getId())
+    ) {
+        throw new BusinessException(
+            "No podés pagar una compra que no te pertenece"
+        );
+    }
+
+    //====================================
+    //Validar estado del pago
+    //====================================
+
+    if (pago.getEstado() != EstadoPagoEnums.PENDIENTE) {
+        throw new BusinessException(
+            "El pago ya fue procesado o no está pendiente"
+        );
+    }
+
+    if (
+        pago.getMonto() == null ||
+        pago.getMonto().compareTo(BigDecimal.ZERO) <= 0
+    ) {
+        throw new BusinessException(
+            "El importe del pago es inválido"
+        );
+    }
+
+    //====================================
+    //Pago de turno
+    //====================================
+
+    if (pago.getTurno() != null) {
+
+        TurnoEntity turno = pago.getTurno();
+
+        EstadoTurnoEnums estado = turno.getEstadoTurno();
+
+        if (
+            estado != EstadoTurnoEnums.PENDIENTE &&
+            estado != EstadoTurnoEnums.CONFIRMADO
+        ) {
+            throw new BusinessException(
+                "Solo se pueden pagar turnos "
+                + "pendientes o confirmados"
+            );
         }
 
-        if(idPago == null){
-            throw new BusinessException("El pago es obligatorio");
+        //================================
+        //Medio de pago admitido
+        //================================
+
+        if (pago.getMetodoPago() != MetodoPagoEnums.BILLETERA) {
+            throw new BusinessException(
+                "Este medio de pago todavía no admite "
+                + "cobro y reintegro automático de turnos"
+            );
         }
 
-        UsuarioEntity usuario = usuarioRepository.findById(idUsuario)
-                .orElseThrow(() -> new BusinessException("Usuario no encontrado"));
+        //================================
+        //Transferir CLIENTE -> ADMIN
+        //================================
 
-        ClienteEntity cliente = clienteRepository.findByUsuario(usuario)
-                .orElseThrow(() -> new BusinessException("El usuario no es cliente"));
+        billeteraService.transferirSaldo(
+            usuario.getId(),
+            idUsuarioAdministrador,
+            pago.getMonto(),
+            "Pago de turno ID: " + turno.getId()
+        );
 
-        PagoEntity pago = pagoRepository.findById(idPago)
-                .orElseThrow(() -> new BusinessException("Pago no encontrado"));
+        //================================
+        //Identificar origen del cobro
+        //================================
 
-        //======================
-        //Validar pertenencia
-        //======================
-        if(pago.getTurno() != null && !pago.getTurno().getCliente().getId().equals(cliente.getId())){
-            throw new BusinessException("No puede pagar un turno que no le pertenece");
+        pago.setOrigenCobro(
+            OrigenCobroEnums.TRANSFERENCIA_ADMIN
+        );
+    }
+
+    //====================================
+    //Pago de compra
+    //====================================
+
+    else if (pago.getCompra() != null) {
+
+        //Se conserva el procedimiento
+        //existente para las compras.
+
+        if (pago.getMetodoPago() == MetodoPagoEnums.BILLETERA) {
+
+            DebitarSaldoDTO debitarSaldoDTO =
+                new DebitarSaldoDTO();
+
+            debitarSaldoDTO.setIdUsuario(usuario.getId());
+
+            debitarSaldoDTO.setMonto(pago.getMonto());
+
+            debitarSaldoDTO.setDescripcion(
+                "Pago de compra ID: "
+                + pago.getCompra().getId()
+            );
+
+            billeteraService.debitarSaldo(debitarSaldoDTO);
         }
+    }
 
-        if(pago.getCompra() != null && !pago.getCompra().getCliente().getId().equals(cliente.getId())){
-            throw new BusinessException("No puede pagar una compra que no le pertenece");
-        }
+    else {
+        throw new BusinessException(
+            "El pago no tiene un turno ni una compra asociados"
+        );
+    }
 
-        if(pago.getEstado() == EstadoPagoEnums.PAGADO){
-            throw new BusinessException("El pago ya fue realizado");
-        }
+    //====================================
+    //Confirmar pago
+    //====================================
 
-        if(pago.getEstado() == EstadoPagoEnums.CANCELADO){
-            throw new BusinessException("No se puede pagar un pago cancelado");
-        }
+    pago.setEstado(EstadoPagoEnums.PAGADO);
 
-        if(pago.getMonto() == null || pago.getMonto().compareTo(BigDecimal.ZERO) <= 0){
-            throw new BusinessException("Monto invalido");
-        }
+    //====================================
+    //Registrar movimiento financiero
+    //====================================
 
-        //===================
-        //Pago Turno
-        //===================
-        if(pago.getTurno() != null){
-            
-            if(pago.getTurno().getEstadoTurno() == EstadoTurnoEnums.CANCELADO){
-                throw new BusinessException("No se puede pagar un turno cancelado");
-            }
+    MovimientoFinanzasEntity movimiento =
+        new MovimientoFinanzasEntity();
 
-            if(pago.getMetodoPago() == MetodoPagoEnums.BILLETERA){
+    movimiento.setFechaGasto(pago.getFecha());
+    movimiento.setMonto(pago.getMonto());
+    movimiento.setTipoMovimiento(
+        TipoMovimientoEnums.INGRESO
+    );
+    movimiento.setEstado(
+        EstadoMovimientoEnums.CONFIRMADO
+    );
+    movimiento.setMetodoPago(pago.getMetodoPago());
+    movimiento.setUsuario(usuario);
 
-                DebitarSaldoDTO debitarSaldoDTO = new DebitarSaldoDTO();
-                debitarSaldoDTO.setIdUsuario(usuario.getId());
-                debitarSaldoDTO.setMonto(pago.getMonto());
-                debitarSaldoDTO.setDescripcion("Pago de turno ID: " + pago.getTurno().getId());
+    if (pago.getTurno() != null) {
 
-                billeteraService.debitarSaldo(debitarSaldoDTO);
-            }
-        }
+        movimiento.setDescripcion(
+            "Pago turno ID: " + pago.getTurno().getId()
+        );
+    }
 
-        //===================
-        //Pago compra
-        //===================
-        else if(pago.getCompra() != null){
+    if (pago.getCompra() != null) {
 
-            if(pago.getMetodoPago() == MetodoPagoEnums.BILLETERA){
+        movimiento.setDescripcion(
+            "Pago compra ID: " + pago.getCompra().getId()
+        );
+    }
 
-                DebitarSaldoDTO debitarSaldoDTO = new DebitarSaldoDTO();
-                debitarSaldoDTO.setIdUsuario(usuario.getId());
-                debitarSaldoDTO.setMonto(pago.getMonto());
-                debitarSaldoDTO.setDescripcion("Pago de compra ID: " + pago.getCompra().getId());
+    movimientoFinanzasRepository.save(movimiento);
 
-                billeteraService.debitarSaldo(debitarSaldoDTO);
-            }
-        }
-
-        else{
-            throw new BusinessException("El pago no tiene relacion");
-        }
-
-        pago.setEstado(EstadoPagoEnums.PAGADO);
-
-        //=======================
-        //Movimiento Finanzas
-        //=======================
-        MovimientoFinanzasEntity movimiento = new MovimientoFinanzasEntity();
-
-        movimiento.setFechaGasto(pago.getFecha());
-        movimiento.setMonto(pago.getMonto());
-        movimiento.setTipoMovimiento(TipoMovimientoEnums.INGRESO);
-        movimiento.setEstado(EstadoMovimientoEnums.CONFIRMADO);
-        movimiento.setMetodoPago(pago.getMetodoPago());
-        movimiento.setUsuario(usuario);
-
-        if (pago.getTurno() != null) {
-            movimiento.setDescripcion("Pago turno ID: " + pago.getTurno().getId());
-        }   
-
-        if (pago.getCompra() != null) {
-            movimiento.setDescripcion("Pago compra ID: " + pago.getCompra().getId());
-        }
-
-        movimientoFinanzasRepository.save(movimiento);
-
-        return toMap(pagoRepository.save(pago));
+    return toMap(pagoRepository.save(pago));
     }
 
     //=======================

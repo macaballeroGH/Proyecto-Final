@@ -2,13 +2,17 @@ package com.example.beautymanager.Repositorio;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.example.beautymanager.Modelo.Entidad.TurnoEntity;
 import com.example.beautymanager.Modelo.Enums.EstadoTurnoEnums;
+
+import jakarta.persistence.LockModeType;
 
 public interface TurnoRepository extends JpaRepository<TurnoEntity, Long> {
     List<TurnoEntity> findByFechaHoraInicioBetween(LocalDateTime inicio, LocalDateTime fin);
@@ -69,5 +73,49 @@ public interface TurnoRepository extends JpaRepository<TurnoEntity, Long> {
         @Param("estadosPermitidos") List<EstadoTurnoEnums> estadosPermitidos,
         @Param("fechaActual") LocalDateTime fechaActual
     );
+
+
+    //========================================
+    //Bloquear turno durante operaciones
+    //de pago, cancelación y reintegro
+    //========================================
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+        SELECT t
+        FROM TurnoEntity t
+        WHERE t.id = :idTurno
+        """)
+    Optional<TurnoEntity> buscarPorIdConBloqueo(
+        @Param("idTurno") Long idTurno
+    );
+
+
+    //========================================
+    //Obtener clienta asociada a un turno
+    //========================================
+
+    @Query("""
+        SELECT t.cliente.id
+        FROM TurnoEntity t
+        WHERE t.id = :idTurno
+        """)
+    Optional<Long> buscarIdClientePorTurno(
+        @Param("idTurno") Long idTurno
+    );
+
+
+//========================================
+//Obtener empleada asignada a un turno
+//========================================
+
+@Query("""
+    SELECT t.empleado.id
+    FROM TurnoEntity t
+    WHERE t.id = :idTurno
+    """)
+Optional<Long> buscarIdEmpleadoPorTurno(
+    @Param("idTurno") Long idTurno
+);
 
 }

@@ -1,0 +1,593 @@
+
+<div class="tipos-gasto-container">
+
+    <!-- ==================================
+         ENCABEZADO
+         ================================== -->
+    <header class="tipos-gasto-header">
+
+        <div class="header-izquierda">
+
+            <button
+                type="button"
+                class="btn-volver"
+                (click)="volverGastos()"
+                aria-label="Volver a gastos">
+
+                <mat-icon>arrow_back</mat-icon>
+            </button>
+
+            <div class="header-titulo">
+
+                <h1>Tipos de gasto</h1>
+
+                <p>
+                    Administrá las categorías de gastos de tu negocio.
+                </p>
+
+            </div>
+
+        </div>
+
+        <button
+            type="button"
+            class="btn-nuevo-tipo"
+            (click)="abrirNuevoTipo()">
+
+            <mat-icon>add</mat-icon>
+            Nuevo tipo de gasto
+        </button>
+
+    </header>
+
+    <!-- ==================================
+         MENSAJE DE ÉXITO
+         ================================== -->
+    @if (mensajeExito) {
+
+        <div class="mensaje mensaje-exito" role="status">
+
+            <mat-icon>check_circle</mat-icon>
+
+            <span>{{ mensajeExito }}</span>
+
+            <button
+                type="button"
+                (click)="mensajeExito = ''"
+                aria-label="Cerrar mensaje">
+
+                <mat-icon>close</mat-icon>
+            </button>
+
+        </div>
+    }
+
+    <!-- ==================================
+         TARJETAS DE RESUMEN
+         ================================== -->
+    <section class="tipos-resumen">
+
+        <article class="tarjeta-resumen">
+
+            <div class="resumen-icono">
+                <mat-icon>category</mat-icon>
+            </div>
+
+            <div class="resumen-contenido">
+
+                <span>Total de tipos</span>
+
+                <strong>{{ tiposGasto.length }}</strong>
+
+            </div>
+
+        </article>
+
+        <article class="tarjeta-resumen">
+
+            <div class="resumen-icono icono-activo">
+                <mat-icon>check_circle</mat-icon>
+            </div>
+
+            <div class="resumen-contenido">
+
+                <span>Tipos activos</span>
+
+                <strong>{{ cantidadActivos }}</strong>
+
+            </div>
+
+        </article>
+
+        <article class="tarjeta-resumen">
+
+            <div class="resumen-icono icono-inactivo">
+                <mat-icon>block</mat-icon>
+            </div>
+
+            <div class="resumen-contenido">
+
+                <span>Tipos inactivos</span>
+
+                <strong>{{ cantidadInactivos }}</strong>
+
+            </div>
+
+        </article>
+
+    </section>
+
+    <!-- ==================================
+         LISTADO
+         ================================== -->
+    <section class="panel-tipos-gasto">
+
+        <div class="panel-encabezado">
+
+            <div>
+                <h2>Listado de tipos de gasto</h2>
+
+                <p>
+                    Consultá y administrá los tipos registrados.
+                </p>
+            </div>
+
+            <button
+                type="button"
+                class="btn-actualizar"
+                (click)="cargarTiposGasto()"
+                [disabled]="cargando">
+
+                <mat-icon>refresh</mat-icon>
+                Actualizar
+            </button>
+
+        </div>
+
+        <!-- FILTROS -->
+        <div class="filtros-tipos">
+
+            <div class="campo-busqueda">
+
+                <mat-icon>search</mat-icon>
+
+                <input
+                    type="search"
+                    placeholder="Buscar tipo de gasto..."
+                    aria-label="Buscar tipo de gasto"
+                    [(ngModel)]="textoBusqueda">
+
+            </div>
+
+            <select
+                class="filtro-estado"
+                [(ngModel)]="filtroEstado"
+                aria-label="Filtrar por estado">
+
+                <option [ngValue]="''">
+                    Todos los estados
+                </option>
+
+                <option [ngValue]="estadoActivo">
+                    Activos
+                </option>
+
+                <option [ngValue]="estadoInactivo">
+                    Inactivos
+                </option>
+
+            </select>
+
+            <button
+                type="button"
+                class="btn-limpiar"
+                (click)="limpiarFiltros()">
+
+                <mat-icon>filter_alt_off</mat-icon>
+                Limpiar filtros
+            </button>
+
+        </div>
+
+        <!-- ESTADOS DEL LISTADO -->
+        @if (cargando) {
+
+            <div class="estado-listado">
+
+                <mat-icon>hourglass_empty</mat-icon>
+
+                <p>Cargando tipos de gasto...</p>
+
+            </div>
+
+        } @else if (errorCarga) {
+
+            <div class="estado-listado estado-error">
+
+                <mat-icon>error_outline</mat-icon>
+
+                <p>{{ errorCarga }}</p>
+
+                <button
+                    type="button"
+                    class="btn-actualizar"
+                    (click)="cargarTiposGasto()">
+
+                    Reintentar
+                </button>
+
+            </div>
+
+        } @else if (tiposFiltrados.length === 0) {
+
+            <div class="estado-listado">
+
+                <mat-icon>inventory_2</mat-icon>
+
+                <h3>No se encontraron tipos de gasto</h3>
+
+                <p>
+                    Probá modificar los filtros o creá uno nuevo.
+                </p>
+
+            </div>
+
+        } @else {
+
+            <!-- TABLA -->
+            <div class="tabla-contenedor">
+
+                <table class="tabla-tipos">
+
+                    <thead>
+                        <tr>
+                            <th>Nombre</th>
+                            <th>Descripción</th>
+                            <th>Movimientos</th>
+                            <th>Estado</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        @for (tipo of tiposFiltrados; track tipo.idTipoGasto) {
+
+                            <tr>
+
+                                <td class="columna-nombre">
+
+                                    <span class="nombre-tipo">
+                                        {{ obtenerNombreVisual(tipo.nombreGasto) }}
+                                    </span>
+
+                                </td>
+
+                                <td class="columna-descripcion">
+
+                                    {{ tipo.descripcion || 'Sin descripción' }}
+
+                                </td>
+
+                                <td>
+
+                                    <span class="cantidad-movimientos">
+                                        {{ tipo.cantidadMovimientos }}
+                                    </span>
+
+                                </td>
+
+                                <td>
+
+                                    <span
+                                        class="etiqueta-estado"
+                                        [class.estado-activo]="tipo.estado === estadoActivo"
+                                        [class.estado-inactivo]="tipo.estado === estadoInactivo">
+
+                                        {{
+                                            tipo.estado === estadoActivo
+                                                ? 'Activo'
+                                                : 'Inactivo'
+                                        }}
+
+                                    </span>
+
+                                </td>
+
+                                <td>
+
+                                    <div class="acciones-tipo">
+
+                                        <button
+                                            type="button"
+                                            class="btn-accion btn-editar"
+                                            title="Editar tipo de gasto"
+                                            aria-label="Editar tipo de gasto"
+                                            (click)="abrirEditarTipo(tipo)">
+
+                                            <mat-icon>edit</mat-icon>
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            class="btn-accion"
+                                            [class.btn-desactivar]="tipo.estado === estadoActivo"
+                                            [class.btn-activar]="tipo.estado === estadoInactivo"
+                                            [title]="tipo.estado === estadoActivo ? 'Desactivar' : 'Activar'"
+                                            [attr.aria-label]="tipo.estado === estadoActivo ? 'Desactivar tipo de gasto' : 'Activar tipo de gasto'"
+                                            (click)="solicitarCambioEstado(tipo)">
+
+                                            <mat-icon>
+                                                {{
+                                                    tipo.estado === estadoActivo
+                                                        ? 'block'
+                                                        : 'check_circle'
+                                                }}
+                                            </mat-icon>
+
+                                        </button>
+
+                                    </div>
+
+                                </td>
+
+                            </tr>
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+        }
+
+        <footer class="panel-pie">
+
+            <span>
+                {{ tiposFiltrados.length }} tipos de gasto encontrados
+            </span>
+
+        </footer>
+
+    </section>
+
+</div>
+
+
+<!-- ==================================
+     FORMULARIO CREAR / EDITAR
+     ================================== -->
+@if (mostrarFormulario) {
+
+    <div class="fondo-modal">
+
+        <section
+            class="modal-tipo-gasto"
+            role="dialog"
+            aria-modal="true"
+            [attr.aria-label]="modoEdicion ? 'Editar tipo de gasto' : 'Crear tipo de gasto'">
+
+            <header class="modal-encabezado">
+
+                <div>
+
+                    <h2>
+                        {{
+                            modoEdicion
+                                ? 'Editar tipo de gasto'
+                                : 'Nuevo tipo de gasto'
+                        }}
+                    </h2>
+
+                    <p>
+                        {{
+                            modoEdicion
+                                ? 'Modificá la información del tipo de gasto.'
+                                : 'Completá los datos para crear un nuevo tipo.'
+                        }}
+                    </p>
+
+                </div>
+
+                <button
+                    type="button"
+                    class="btn-cerrar"
+                    [disabled]="guardando"
+                    (click)="cerrarFormulario()"
+                    aria-label="Cerrar formulario">
+
+                    <mat-icon>close</mat-icon>
+                </button>
+
+            </header>
+
+            <form (ngSubmit)="guardarTipo()">
+
+                <div class="modal-contenido">
+
+                    <div class="campo">
+
+                        <label for="nombreTipo">
+                            Nombre del tipo de gasto *
+                        </label>
+
+                        <input
+                            id="nombreTipo"
+                            type="text"
+                            name="nombreGasto"
+                            maxlength="150"
+                            placeholder="Ej.: Capacitación de empleadas"
+                            [(ngModel)]="formulario.nombreGasto"
+                            [disabled]="guardando"
+                            required>
+
+                    </div>
+
+                    <div class="campo">
+
+                        <label for="descripcionTipo">
+                            Descripción
+                        </label>
+
+                        <textarea
+                            id="descripcionTipo"
+                            name="descripcion"
+                            rows="4"
+                            maxlength="500"
+                            placeholder="Descripción del tipo de gasto..."
+                            [(ngModel)]="formulario.descripcion"
+                            [disabled]="guardando">
+                        </textarea>
+
+                    </div>
+
+                    @if (errorFormulario) {
+
+                        <div class="mensaje mensaje-error" role="alert">
+
+                            <mat-icon>error</mat-icon>
+
+                            <span>{{ errorFormulario }}</span>
+
+                        </div>
+                    }
+
+                </div>
+
+                <footer class="modal-acciones">
+
+                    <button
+                        type="button"
+                        class="btn-cancelar"
+                        [disabled]="guardando"
+                        (click)="cerrarFormulario()">
+
+                        Cancelar
+                    </button>
+
+                    <button
+                        type="submit"
+                        class="btn-guardar"
+                        [disabled]="!formularioValido()">
+
+                        <mat-icon>
+                            {{ modoEdicion ? 'save' : 'add' }}
+                        </mat-icon>
+
+                        {{
+                            guardando
+                                ? 'Guardando...'
+                                : modoEdicion
+                                    ? 'Guardar cambios'
+                                    : 'Crear tipo'
+                        }}
+
+                    </button>
+
+                </footer>
+
+            </form>
+
+        </section>
+
+    </div>
+}
+
+
+<!-- ==================================
+     CONFIRMAR CAMBIO DE ESTADO
+     ================================== -->
+@if (tipoPendiente; as tipo) {
+
+    <div class="fondo-modal">
+
+        <section
+            class="modal-tipo-gasto modal-confirmacion"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Confirmar cambio de estado">
+
+            <header class="modal-encabezado">
+
+                <h2>Confirmar cambio de estado</h2>
+
+            </header>
+
+            <div class="modal-contenido">
+
+                <p>
+
+                    ¿Querés
+
+                    {{
+                        tipo.estado === estadoActivo
+                            ? 'desactivar'
+                            : 'activar'
+                    }}
+
+                    el tipo de gasto
+
+                    <strong>
+                        {{ obtenerNombreVisual(tipo.nombreGasto) }}
+                    </strong>?
+
+                </p>
+
+                @if (tipo.estado === estadoActivo) {
+
+                    <p class="advertencia">
+
+                        Este tipo dejará de estar disponible
+                        para registrar nuevos gastos.
+
+                        Los movimientos históricos se conservarán.
+
+                    </p>
+                }
+
+                @if (errorEstado) {
+
+                    <div class="mensaje mensaje-error" role="alert">
+
+                        <mat-icon>error</mat-icon>
+
+                        <span>{{ errorEstado }}</span>
+
+                    </div>
+                }
+
+            </div>
+
+            <footer class="modal-acciones">
+
+                <button
+                    type="button"
+                    class="btn-cancelar"
+                    [disabled]="cambiandoEstado"
+                    (click)="cerrarConfirmacion()">
+
+                    Cancelar
+                </button>
+
+                <button
+                    type="button"
+                    class="btn-guardar"
+                    [disabled]="cambiandoEstado"
+                    (click)="confirmarCambioEstado()">
+
+                    <mat-icon>check</mat-icon>
+
+                    {{
+                        cambiandoEstado
+                            ? 'Procesando...'
+                            : 'Confirmar'
+                    }}
+
+                </button>
+
+            </footer>
+
+        </section>
+
+    </div>
+}

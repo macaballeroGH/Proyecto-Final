@@ -35,114 +35,78 @@
         </div>
     }
 
-    <section class="estadisticas-empleados">
+    
+<section class="barra-herramientas">
 
-        <article class="estadistica-card">
+    <div class="buscador">
 
-            <div class="estadistica-icono">
-                <mat-icon>groups</mat-icon>
-            </div>
+        <mat-icon class="buscador-icono">search</mat-icon>
 
-            <div class="estadistica-info">
+        <input
+            type="search"
+            placeholder="Buscar empleado..."
+            [(ngModel)]="textoBusqueda"
+            (input)="buscar()"
+            aria-label="Buscar empleado"
+        >
 
-                <span class="estadistica-label">Total</span>
+        @if (textoBusqueda) {
 
-                <strong class="estadistica-valor">{{ empleadosOriginales.length }}</strong>
-            </div>
-        </article>
+            <button
+                type="button"
+                class="buscador-limpiar"
+                (click)="textoBusqueda = ''; buscar()"
+                aria-label="Limpiar búsqueda"
+            >
+                <mat-icon>close</mat-icon>
+            </button>
+        }
 
-        <article class="estadistica-card">
+    </div>
 
-            <div class="estadistica-icono">
-                <mat-icon>check_circle</mat-icon>
-            </div>
+    <button
+        type="button"
+        class="boton boton-secundario"
+        (click)="abrirFiltros()"
+    >
+        <mat-icon>tune</mat-icon>
 
-            <div class="estadistica-info">
+        Filtros
 
-                <span class="estadistica-label">Activos</span>
+        @if (hayFiltrosAplicados) {
+            <span
+                class="filtro-activo-indicador"
+                aria-label="Hay filtros aplicados"
+            ></span>
+        }
+    </button>
 
-                <strong class="estadistica-valor">{{ contarPorEstado(estados[0]) }}</strong>
-            </div>
-        </article>
+    <!-- GESTIONAR ESPECIALIDADES -->
+    <div class="empleados-header-acciones">
 
-        <article class="estadistica-card">
+        <a
+            routerLink="/admin/especialidades"
+            class="boton btn-gestionar-especialidades"
+        >
+            <mat-icon>settings</mat-icon>
 
-            <div class="estadistica-icono">
-                <mat-icon>person_off</mat-icon>
-            </div>
+            Gestionar especialidades
+        </a>
 
-            <div class="estadistica-info">
-
-                <span class="estadistica-label">Inactivos</span>
-
-                <strong class="estadistica-valor">{{ contarPorEstado(estados[1]) }}</strong>
-            </div>
-        </article>
-
-        <article class="estadistica-card">
-
-            <div class="estadistica-icono">
-                <mat-icon>event_busy</mat-icon>
-            </div>
-
-            <div class="estadistica-info">
-
-                <span class="estadistica-label">Licencia</span>
-
-                <strong class="estadistica-valor">{{ contarPorEstado(estados[2]) }}</strong>
-            </div>
-        </article>
-
-        <article class="estadistica-card">
-
-            <div class="estadistica-icono">
-                <mat-icon>block</mat-icon>
-            </div>
-
-            <div class="estadistica-info">
-
-                <span class="estadistica-label">Suspendidos</span>
-
-                <strong class="estadistica-valor">{{ contarPorEstado(estados[3]) }}</strong>
-            </div>
-        </article>
-    </section>
-
-    <section class="barra-herramientas">
-
-        <div class="buscador">
-
-            <mat-icon class="buscador-icono">search</mat-icon>
-
-            <input type="search" placeholder="Buscar empleado..." [(ngModel)]="textoBusqueda" (input)="buscar()" aria-label="Buscar empleado">
-
-            @if (textoBusqueda) {
-
-                <button type="button" class="buscador-limpiar" (click)="textoBusqueda = ''; buscar()" aria-label="Limpiar busqueda">
-                    <mat-icon>close</mat-icon>
-                </button>
-            }
-        </div>
-
-        <button type="button" class="boton boton-secundario" (click)="abrirFiltros()">
-
-            <mat-icon>tune</mat-icon>
-
-            Filtros
-
-            @if (hayFiltrosAplicados) {
-                <span class="filtro-activo-indicador" aria-label="Hay filtros aplicados"></span>
-            }
-        </button>
-
-        <button type="button" class="boton boton-principal" (click)="abrirNuevoEmpleado()">
-
+        <!-- NUEVO EMPLEADO -->
+        <button
+            type="button"
+            class="boton boton-principal"
+            (click)="abrirNuevoEmpleado()"
+        >
             <mat-icon>add</mat-icon>
 
             Nuevo empleado
         </button>
-    </section>
 
+    </div>
+
+</section>
     @if (hayFiltrosAplicados) {
 
         <div class="filtros-aplicados">
@@ -360,9 +324,37 @@
                                     <span>{{ empleado.telefono }}</span>
                                 </td>
 
-                                <td>
-                                    <span class="especialidad-badge">{{ obtenerNombreEspecialidad(empleado.especialidad) }}</span>
-                                </td>
+                                
+<td>
+
+    <div class="empleado-especialidades">
+
+        @for (
+            especialidad of empleado.especialidades ?? [];
+            track especialidad.id
+        ) {
+
+            <span
+                class="especialidad-badge"
+                [class.especialidad-inactiva]="
+                    especialidad.estado === 'INACTIVO'
+                "
+            >
+                {{ especialidad.nombre }}
+            </span>
+
+        } @empty {
+
+            <span class="especialidad-badge">
+                {{ obtenerEspecialidadesTexto(empleado) }}
+            </span>
+
+        }
+
+    </div>
+
+</td>
+
 
                                 <td>
                                     {{ empleado.fechaAlta | date:'dd/MM/yyyy' }}
@@ -513,19 +505,35 @@
 
             <div class="modal-body">
 
-                <div class="campo">
 
-                    <label for="filtro-especialidad">Especialidad</label>
+<div class="campo">
 
-                    <select id="filtro-especialidad" [(ngModel)]="especialidadFiltroTemporal">
+    <label for="filtro-especialidad">
+        Especialidad
+    </label>
 
-                        <option value="">Todas las especialidades</option>
+    <select
+        id="filtro-especialidad"
+        [(ngModel)]="especialidadFiltroTemporal"
+    >
 
-                        @for (especialidad of especialidades; track especialidad) {
-                            <option [value]="especialidad">{{ obtenerNombreEspecialidad(especialidad) }}</option>
-                        }
-                    </select>
-                </div>
+        <option [ngValue]="''">
+            Todas las especialidades
+        </option>
+
+        @for (especialidad of especialidades; track especialidad.id) {
+
+            <option [ngValue]="especialidad.id">
+                {{ especialidad.nombre }}
+            </option>
+
+        }
+
+    </select>
+
+</div>
+
+
 
                 <div class="campo">
 
@@ -702,24 +710,95 @@
                         }
                     </div>
 
-                    <div class="campo">
+                   
+<div class="campo">
 
-                        <label for="especialidad">Especialidad</label>
+    
+<div class="especialidades-encabezado">
 
-                        <select id="especialidad" formControlName="especialidad">
+    <label>Especialidades</label>
+</div>
 
-                            <option value="">Seleccionar especialidad</option>
+<p class="especialidades-ayuda">
+    Seleccioná todas las especialidades
+    que puede realizar la empleada.
+</p>
 
-                            @for (especialidad of especialidades; track especialidad) {
+<button
+    type="button"
+    class="btn-recargar-especialidades"
+    (click)="cargarEspecialidades()"
+    [disabled]="cargandoEspecialidades"
+>
+    <mat-icon>refresh</mat-icon>
 
-                                <option [value]="especialidad">{{ obtenerNombreEspecialidad(especialidad) }}</option>
-                            }
-                        </select>
+    Actualizar lista
+</button>
 
-                        @if (campoNuevoEmpleadoInvalido('especialidad')) {
-                            <small class="mensaje-campo">La especialidad es obligatoria.</small>
-                        }
-                    </div>
+
+    @if (cargandoEspecialidades) {
+
+        <p>Cargando especialidades...</p>
+
+    } @else if (errorEspecialidades) {
+
+        <small class="mensaje-campo" role="alert">
+            {{ errorEspecialidades }}
+        </small>
+
+    } @else {
+
+        <div
+            class="lista-especialidades"
+            role="group"
+            aria-label="Especialidades de la nueva empleada"
+        >
+
+            @for (
+                especialidad of especialidadesActivas;
+                track especialidad.id
+            ) {
+
+                <label class="especialidad-checkbox">
+
+                    <input
+                        type="checkbox"
+                        [checked]="especialidadSeleccionada(
+                            formularioNuevoEmpleado,
+                            especialidad.id
+                        )"
+                        (change)="alternarEspecialidad(
+                            formularioNuevoEmpleado,
+                            especialidad.id,
+                            $any($event.target).checked
+                        )"
+                    >
+
+                    <span>{{ especialidad.nombre }}</span>
+
+                </label>
+
+            } @empty {
+
+                <p>
+                    No hay especialidades activas disponibles.
+                </p>
+
+            }
+
+        </div>
+    }
+
+    @if (campoNuevoEmpleadoInvalido('especialidadesIds')) {
+
+        <small class="mensaje-campo">
+            Debés seleccionar al menos una especialidad.
+        </small>
+
+    }
+
+</div>
+
 
                     <div class="horario-empleado">
 
@@ -872,26 +951,65 @@
 
                     <div class="campo">
 
-                        <label for="editar-especialidad">Especialidad</label>
+                        <label>Especialidades de la empleada</label>
 
-                        <select id="editar-especialidad" formControlName="especialidad">
+                        <p class="especialidades-ayuda">
+                            Marcá las especialidades que correspondan.
+                        </p>
 
-                            @for (especialidad of especialidades; track especialidad) {
-                                <option [value]="especialidad">{{ obtenerNombreEspecialidad(especialidad) }}</option>
-                            }
-                        </select>
+                        @if (cargandoEspecialidades) {
+
+                            <p>Cargando especialidades...</p>
+
+                        } @else if (errorEspecialidades) {
+
+                            <small class="mensaje-campo" role="alert">
+                                {{ errorEspecialidades }}
+                            </small>
+
+                        } @else {
+
+                            <div class="lista-especialidades" role="group" aria-label="Editar especialidades de la empleada">
+
+                                @for (especialidad of especialidadesActivas; track especialidad.id) {
+
+                                    <label class="especialidad-checkbox">
+
+                                        <input type="checkbox" [checked]="especialidadSeleccionada(formularioEditarEmpleado, especialidad.id)" (change)="alternarEspecialidad(formularioEditarEmpleado, especialidad.id, $any($event.target).checked)">
+
+                                        <span>{{ especialidad.nombre }}</span>
+
+                                    </label>
+
+                                } @empty {
+
+                                    <p>No hay especialidades activas disponibles.</p>
+                                }
+
+                            </div>
+                        }
+
+                        @if (campoEditarEmpleadoInvalido('especialidadesIds')) {
+
+                            <small class="mensaje-campo">
+                                Debés seleccionar al menos una especialidad.
+                            </small>
+                        }
+
                     </div>
-                </div>
 
-                <div class="modal-footer">
 
-                    <button type="button" class="boton boton-secundario" (click)="cancelarEditar()" [disabled]="procesandoOperacion">Cancelar</button>
+                    <div class="modal-footer">
 
-                    <button type="submit" class="boton boton-principal" [disabled]="procesandoOperacion">
-                        <mat-icon>save</mat-icon>
+                        <button type="button" class="boton boton-secundario" (click)="cancelarEditar()" [disabled]="procesandoOperacion">Cancelar</button>
 
-                        Guardar cambios
-                    </button>
+                        <button type="submit" class="boton boton-principal" [disabled]="procesandoOperacion">
+                            <mat-icon>save</mat-icon>
+
+                            Guardar cambios
+                        </button>
+                    </div>
+
                 </div>
             </form>
         </div>

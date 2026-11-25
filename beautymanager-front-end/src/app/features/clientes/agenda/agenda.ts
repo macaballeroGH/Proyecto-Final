@@ -80,6 +80,16 @@ export class AgendaCliente implements OnInit {
 
   turnoSeleccionado: Turno | null = null;
 
+  cancelandoTurno: boolean = false;
+
+  errorCancelacionTurno: string = '';
+
+  mostrarConfirmacionCancelacion: boolean = false;
+
+  porcentajeReintegroEstimado: number = 0;
+
+  montoReintegroEstimado: number = 0;
+
   readonly EstadoTurno = EstadoTurno;
 
   readonly alturaFranja = 48;
@@ -143,6 +153,64 @@ export class AgendaCliente implements OnInit {
           this.cdr.detectChanges();
         }
       });
+  }
+
+
+  //========================================
+  //Fecha máxima de reserva: 18 meses
+  //========================================
+
+  private obtenerFechaMaximaReserva(): Date {
+
+    const ahora = new Date();
+
+    const anio = ahora.getFullYear();
+
+    const mes = ahora.getMonth() + 18;
+
+    const ultimoDia = new Date(
+      anio,
+      mes + 1,
+      0
+    ).getDate();
+
+    const dia = Math.min(
+      ahora.getDate(),
+      ultimoDia
+    );
+
+    return new Date(
+      anio,
+      mes,
+      dia,
+      ahora.getHours(),
+      ahora.getMinutes(),
+      ahora.getSeconds(),
+      ahora.getMilliseconds()
+    );
+  }
+
+  //========================================
+  //Comprobar si un día supera el límite
+  //========================================
+
+  superaFechaMaxima(fecha: Date): boolean {
+
+    const maximo = this.obtenerFechaMaximaReserva();
+
+    const diaMaximo = new Date(
+      maximo.getFullYear(),
+      maximo.getMonth(),
+      maximo.getDate()
+    );
+
+    const diaSeleccionado = new Date(
+      fecha.getFullYear(),
+      fecha.getMonth(),
+      fecha.getDate()
+    );
+
+    return diaSeleccionado > diaMaximo;
   }
 
 
@@ -360,17 +428,26 @@ export class AgendaCliente implements OnInit {
 
   semanaSiguiente(): void {
 
-    if(this.diasSemana.length === 0){
+    if (this.diasSemana.length === 0) {
       return;
     }
 
-    const ultimoDia = this.diasSemana[this.diasSemana.length - 1];
+    const ultimoDia =
+      this.diasSemana[this.diasSemana.length - 1];
 
     const siguienteLunes = new Date(ultimoDia);
 
-    siguienteLunes.setDate(siguienteLunes.getDate() + 1);
+    siguienteLunes.setDate(
+      siguienteLunes.getDate() + 1
+    );
 
     siguienteLunes.setHours(0, 0, 0, 0);
+
+    //No avanzar si la semana siguiente
+    //comienza después de los 18 meses.
+    if (this.superaFechaMaxima(siguienteLunes)) {
+      return;
+    }
 
     this.fechaInicioSemana = siguienteLunes;
 
@@ -485,17 +562,37 @@ export class AgendaCliente implements OnInit {
   estaDisponible(dia: Date, hora: string): boolean {
 
     if (this.tengoTurnoEnFranja(dia, hora)) {
-        return false;
+      return false;
     }
 
     const fecha = this.formatearFecha(dia);
 
-    const disponibilidad = this.disponibilidadPorDia[fecha] ?? [];
-
     const fechaHora = `${fecha}T${hora}:00`;
 
+    const inicioTurno = new Date(fechaHora);
+
+    const ahora = new Date();
+
+    const minimo = new Date(
+      ahora.getTime() + 2 * 60 * 60 * 1000
+    );
+
+    const maximo = this.obtenerFechaMaximaReserva();
+
+    //Respetar anticipación mínima y máxima.
+    if (
+      inicioTurno < minimo ||
+      inicioTurno > maximo
+    ) {
+      return false;
+    }
+
+    const disponibilidad =
+      this.disponibilidadPorDia[fecha] ?? [];
+
     return disponibilidad.some(
-        fechaDisponible => fechaDisponible === fechaHora
+      fechaDisponible =>
+        fechaDisponible === fechaHora
     );
   }
 
@@ -593,8 +690,20 @@ export class AgendaCliente implements OnInit {
 
     const anioActual = new Date().getFullYear();
 
-    this.aniosDisponibles = [anioActual + 1];
+    const anioMaximo =
+      this.obtenerFechaMaximaReserva().getFullYear();
+
+    this.aniosDisponibles = [];
+
+    for (
+      let anio = anioActual;
+      anio <= anioMaximo;
+      anio++
+    ) {
+      this.aniosDisponibles.push(anio);
+    }
   }
+
 
   seleccionarAnio(anio: number): void {
 
@@ -616,7 +725,13 @@ export class AgendaCliente implements OnInit {
 
   seleccionarDia(fecha: Date): void {
 
+    //No permitir fechas anteriores a hoy.
     if (this.esFechaPasada(fecha)) {
+      return;
+    }
+
+    //No permitir más de 18 meses.
+    if (this.superaFechaMaxima(fecha)) {
       return;
     }
 
@@ -914,15 +1029,165 @@ export class AgendaCliente implements OnInit {
   //DETALLE DE TURNO
   //========================================
 
+
+  //========================================
+  //Comprobar si puede cancelar el turno
+  //========================================
+
+  puedeCancelarTurno(turno: Turno): boolean {
+
+    const estadoPermitido =
+      turno.estadoTurno === EstadoTurno.PENDIENTE ||
+      turno.estadoTurno === EstadoTurno.CONFIRMADO;
+
+    const fechaInicio = new Date(
+      turno.fechaHoraInicio
+    );
+
+    return estadoPermitido &&
+      fechaInicio.getTime() > Date.now();
+  }
+
+
+  //========================================
+  //Cancelar turno (CLIENTE)
+  //========================================
+
+  
+  //========================================
+  //Abrir confirmación de cancelación
+  //========================================
+  solicitarCancelacionTurno(): void {
+
+    const turno = this.turnoSeleccionado;
+
+    if (
+      !turno ||
+      this.cancelandoTurno ||
+      !this.puedeCancelarTurno(turno)
+    ) {
+      return;
+    }
+
+    const horasRestantes =
+      (
+        new Date(turno.fechaHoraInicio).getTime() -
+        Date.now()
+      ) / 3600000;
+
+    this.porcentajeReintegroEstimado =
+      horasRestantes >= 24 ? 100 : 50;
+
+    this.montoReintegroEstimado =
+      Number(turno.precioTotal) *
+      this.porcentajeReintegroEstimado / 100;
+
+    this.errorCancelacionTurno = '';
+
+    this.mostrarConfirmacionCancelacion = true;
+  }
+
+
+  //========================================
+  //Cerrar confirmación de cancelación
+  //========================================
+  cerrarConfirmacionCancelacion(): void {
+
+    if (this.cancelandoTurno) {
+      return;
+    }
+
+    this.mostrarConfirmacionCancelacion = false;
+  }
+
+
+  //========================================
+  //Confirmar cancelación (CLIENTE)
+  //========================================
+  cancelarTurnoCliente(): void {
+
+    const turno = this.turnoSeleccionado;
+
+    if (
+      !turno ||
+      !this.mostrarConfirmacionCancelacion ||
+      this.cancelandoTurno ||
+      !this.puedeCancelarTurno(turno)
+    ) {
+      return;
+    }
+
+    this.mostrarConfirmacionCancelacion = false;
+
+    this.cancelandoTurno = true;
+
+    this.errorCancelacionTurno = '';
+
+    this.turnoService.cancelarTurno(turno.id).subscribe({
+
+      next: () => {
+
+        this.cancelandoTurno = false;
+
+        this.turnoSeleccionado = null;
+
+        this.mensajePropuesta =
+          'Turno cancelado correctamente. ' +
+          'Consultá tu billetera para verificar el reintegro.';
+
+        this.cargarMisTurnos();
+
+        this.cargarDisponibilidadSemana();
+
+        this.cargarPropuestasPendientes();
+
+        this.cdr.detectChanges();
+      },
+
+      error: (error) => {
+
+        console.error(
+          'Error al cancelar el turno:',
+          error
+        );
+
+        this.cancelandoTurno = false;
+
+        this.errorCancelacionTurno =
+          this.obtenerMensajeErrorReprogramacion(
+            error,
+            'No se pudo cancelar el turno.'
+          );
+
+        this.cdr.detectChanges();
+      }
+
+    });
+  }
+
+
+
   abrirDetalleTurnoCliente(turno: Turno): void {
     this.turnoSeleccionado = turno;
   }
 
   cerrarDetalleTurnoCliente(evento?: Event): void {
 
-    evento?.preventDefault();
-    this.turnoSeleccionado = null;
+  evento?.preventDefault();
+
+  if (this.cancelandoTurno) {
+    return;
   }
+
+  if (this.mostrarConfirmacionCancelacion) {
+    this.cerrarConfirmacionCancelacion();
+    return;
+  }
+
+  this.turnoSeleccionado = null;
+
+  this.errorCancelacionTurno = '';
+}
 
   @ViewChild('dialogTurnoCliente')
   set dialogTurnoCliente(elemento: ElementRef<HTMLDialogElement> | undefined) {

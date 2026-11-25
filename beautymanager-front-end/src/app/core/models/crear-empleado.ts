@@ -7,6 +7,12 @@ export interface CrearEmpleado {
     email: string;
     password: string;
     telefono: string;
-    especialidad: EspecialidadEmpleado;
+
+    // Compatibilidad temporal con el backend anterior
+    especialidad?: EspecialidadEmpleado;
+
+    // Nuevas especialidades múltiples
+    especialidadesIds?: number[];
+
     horarios: CrearHorarioEmpleado[];
 }

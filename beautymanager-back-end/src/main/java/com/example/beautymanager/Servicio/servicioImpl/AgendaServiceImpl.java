@@ -16,6 +16,7 @@ import com.example.beautymanager.Modelo.Entidad.EmpleadoEntity;
 import com.example.beautymanager.Modelo.Entidad.HorarioEmpleadoEntity;
 import com.example.beautymanager.Modelo.Entidad.ServicioEntity;
 import com.example.beautymanager.Modelo.Entidad.TurnoEntity;
+import com.example.beautymanager.Modelo.Enums.EstadoCategoriaServicioEnums;
 import com.example.beautymanager.Modelo.Enums.EstadoEmpleadoEnums;
 import com.example.beautymanager.Modelo.Enums.EstadoReprogramacionEnums;
 import com.example.beautymanager.Modelo.Enums.EstadoServicioEnums;
@@ -26,6 +27,7 @@ import com.example.beautymanager.Repositorio.ReprogramacionTurnoRepository;
 import com.example.beautymanager.Repositorio.ServicioRepository;
 import com.example.beautymanager.Repositorio.TurnoRepository;
 import com.example.beautymanager.Servicio.AgendaService;
+import com.example.beautymanager.Servicio.CierreLocalService;
 import com.example.beautymanager.Servicio.TurnoService;
 import com.example.beautymanager.exception.BusinessException;
 import com.example.beautymanager.utils.CompatibilidadServicio;
@@ -49,9 +51,11 @@ public class AgendaServiceImpl implements AgendaService {
 
    private final ReprogramacionTurnoRepository reprogramacionTurnoRepository;
 
+    private final CierreLocalService cierreLocalService;
+
    private static final Logger logger = LoggerFactory.getLogger(AgendaServiceImpl.class);
 
-   public AgendaServiceImpl(TurnoRepository turnoRepository, ServicioRepository servicioRepository, HorarioEmpleadoRepository horarioEmpleadoRepository, BloqueoAgendaRepository bloqueoAgendaRepository, EmpleadoRepository empleadoRepository, TurnoService turnoService, ReprogramacionTurnoRepository reprogramacionTurnoRepository){
+   public AgendaServiceImpl(TurnoRepository turnoRepository, ServicioRepository servicioRepository, HorarioEmpleadoRepository horarioEmpleadoRepository, BloqueoAgendaRepository bloqueoAgendaRepository, EmpleadoRepository empleadoRepository, TurnoService turnoService, ReprogramacionTurnoRepository reprogramacionTurnoRepository, CierreLocalService cierreLocalService){
 
         this.turnoRepository = turnoRepository;
     
@@ -66,6 +70,8 @@ public class AgendaServiceImpl implements AgendaService {
         this.turnoService = turnoService;
 
         this.reprogramacionTurnoRepository = reprogramacionTurnoRepository;
+
+        this.cierreLocalService = cierreLocalService;
     }
 
    //===========================
@@ -157,6 +163,12 @@ public class AgendaServiceImpl implements AgendaService {
             if(servicio.getEstado() != EstadoServicioEnums.ACTIVO) {
                 throw new BusinessException("El servicio no esta activo: " + servicio.getNombre());
             }
+
+            if (servicio.getCategoria() == null || servicio.getCategoria().getEstado() != EstadoCategoriaServicioEnums.ACTIVA) {
+
+                throw new BusinessException("El servicio " + servicio.getNombre() + " pertenece a una categoría inactiva");
+            }
+
 
             servicios.add(servicio);
         }
@@ -361,6 +373,16 @@ public class AgendaServiceImpl implements AgendaService {
             );
         }
 
+
+        //====================================
+        //Verificar cierres del local
+        //====================================
+
+        if(cierreLocalService.existeCierreEnRango(inicio, fin)) {
+            return false;
+        }
+
+
         //====================================
         //Verificar turnos existentes
         //====================================
@@ -418,18 +440,58 @@ public class AgendaServiceImpl implements AgendaService {
    @Override
    public Integer calcularDuracionTotal(List<Long> serviciosIds) {
     
-    if(serviciosIds == null || serviciosIds.isEmpty()) {
-        throw new BusinessException("Debe seleccionar al menos un servicio");
+    if (serviciosIds == null || serviciosIds.isEmpty()) {
+        throw new BusinessException(
+            "Debe seleccionar al menos un servicio"
+        );
     }
 
     int total = 0;
 
     for (Long id : serviciosIds) {
+
+        if (id == null || id <= 0) {
+            throw new BusinessException(
+                "El identificador del servicio es inválido"
+            );
+        }
+
         ServicioEntity servicio = servicioRepository.findById(id)
-                .orElseThrow(() -> new BusinessException("Servicio no encontrado: " + id));
+            .orElseThrow(() ->
+                new BusinessException("Servicio no encontrado: " + id)
+            );
+
+        // Verificar que el servicio esté activo.
+        if (servicio.getEstado() != EstadoServicioEnums.ACTIVO) {
+            throw new BusinessException(
+                "El servicio no está activo: " + servicio.getNombre()
+            );
+        }
+
+        // Verificar que su categoría también esté activa.
+        if (servicio.getCategoria() == null ||
+                servicio.getCategoria().getEstado() !=
+                    EstadoCategoriaServicioEnums.ACTIVA) {
+
+            throw new BusinessException(
+                "El servicio " + servicio.getNombre()
+                + " pertenece a una categoría inactiva"
+            );
+        }
+
+        // Verificar la duración.
+        if (servicio.getDuracionMinutos() == null ||
+                servicio.getDuracionMinutos() <= 0) {
+
+            throw new BusinessException(
+                "El servicio tiene una duración inválida: "
+                + servicio.getNombre()
+            );
+        }
 
         total += servicio.getDuracionMinutos();
     }
+
     return total;
-   }
+}
 }

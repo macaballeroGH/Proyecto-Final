@@ -1,9 +1,4 @@
 /* =========================================================
-   BEAUTYMANAGER - AGENDA ADMIN
-   Diseño elegante, minimalista y premium
-   ========================================================= */
-
-/* =========================================================
    CONTENEDOR PRINCIPAL
    ========================================================= */
 
@@ -288,6 +283,21 @@
     background: var(--bm-interactivo);
     border-color: var(--bm-interactivo);
 }
+
+
+/* =========================================================
+   BOTÓN CIERRES DEL LOCAL
+   ========================================================= */
+
+.agenda-sidebar .btn-gestionar-cierres {
+    text-decoration: none;
+}
+
+.agenda-sidebar .btn-gestionar-cierres:focus-visible {
+    outline: 2px solid var(--bm-boton-principal);
+    outline-offset: 2px;
+}
+
 
 /* =========================================================
    CALENDARIO SEMANAL

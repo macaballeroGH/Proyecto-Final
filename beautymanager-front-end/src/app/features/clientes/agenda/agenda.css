@@ -1962,6 +1962,154 @@
     transform: translateY(-1px);
 }
 
+
+/*========================================
+  CONFIRMACIÓN DE CANCELACIÓN
+========================================*/
+
+.confirmacion-cancelacion-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(39, 18, 29, 0.65);
+}
+
+.confirmacion-cancelacion-card {
+    width: 100%;
+    max-width: 420px;
+    padding: 30px;
+    border-radius: 22px;
+    background: #fff5f8;
+    color: #49313d;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(35, 12, 24, 0.25);
+}
+
+.confirmacion-cancelacion-icono {
+    width: 60px;
+    height: 60px;
+    margin: 0 auto 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #ffe1eb;
+    color: #b93c74;
+}
+
+.confirmacion-cancelacion-icono mat-icon {
+    font-size: 30px;
+    width: 30px;
+    height: 30px;
+}
+
+.confirmacion-cancelacion-card h2 {
+    margin: 0 0 12px;
+    color: #b8860b;
+    font-size: 24px;
+}
+
+.confirmacion-cancelacion-descripcion {
+    margin: 0 0 22px;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #745c68;
+}
+
+.confirmacion-cancelacion-reintegro {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 20px;
+    border: 1px solid #f4ccda;
+    border-radius: 14px;
+    background: #ffe8f0;
+}
+
+.confirmacion-cancelacion-reintegro span {
+    font-size: 13px;
+    color: #805b6b;
+}
+
+.confirmacion-cancelacion-reintegro strong {
+    font-size: 30px;
+    color: #b8860b;
+}
+
+.confirmacion-cancelacion-reintegro
+.confirmacion-cancelacion-importe {
+    font-size: 18px;
+    font-weight: 700;
+    color: #b93c74;
+}
+
+.confirmacion-cancelacion-advertencia {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin: 20px 0;
+    font-size: 12px;
+    color: #8a6b79;
+}
+
+.confirmacion-cancelacion-advertencia mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+}
+
+.confirmacion-cancelacion-acciones {
+    display: flex;
+    gap: 12px;
+}
+
+.confirmacion-cancelacion-acciones button {
+    flex: 1;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: none;
+    border-radius: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.btn-volver-cancelacion {
+    background: #f5dce5;
+    color: #874e68;
+}
+
+.btn-confirmar-cancelacion {
+    background: #b93c74;
+    color: white;
+}
+
+.btn-confirmar-cancelacion:hover:not(:disabled) {
+    background: #a32f64;
+}
+
+.confirmacion-cancelacion-acciones button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+@media (max-width: 420px) {
+    .confirmacion-cancelacion-card {
+        padding: 22px;
+    }
+
+    .confirmacion-cancelacion-acciones {
+        flex-direction: column;
+    }
+}
+
+
 /* ==========================================================
    VENTANAS DE ESCRITORIO INTERMEDIAS
    ========================================================== */

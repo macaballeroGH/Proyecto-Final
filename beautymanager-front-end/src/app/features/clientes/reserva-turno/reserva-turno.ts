@@ -87,6 +87,42 @@ idReservaConfirmada: number | null = null;
 
 private claveIdempotencia: string | null = null;
 
+
+  //========================================
+  //Fecha máxima de reserva: 18 meses
+  //========================================
+
+  private obtenerFechaMaximaReserva(): Date {
+
+    const ahora = new Date();
+
+    const anio = ahora.getFullYear();
+    const mes = ahora.getMonth() + 18;
+
+    //Respetar el último día del mes de destino.
+    const ultimoDia = new Date(
+      anio,
+      mes + 1,
+      0
+    ).getDate();
+
+    const dia = Math.min(
+      ahora.getDate(),
+      ultimoDia
+    );
+
+    return new Date(
+      anio,
+      mes,
+      dia,
+      ahora.getHours(),
+      ahora.getMinutes(),
+      ahora.getSeconds(),
+      ahora.getMilliseconds()
+    );
+  }
+
+
   //========================
   //Busqueda
   //========================
@@ -166,9 +202,7 @@ private claveIdempotencia: string | null = null;
       ahora.getTime() + 2 * 60 * 60 * 1000
     );
 
-    const maximo = new Date(
-      ahora.getTime() + 3 * 24 * 60 * 60 * 1000
-    );
+    const maximo = this.obtenerFechaMaximaReserva();
 
     if(fechaHora < minimo){
 
@@ -178,13 +212,15 @@ private claveIdempotencia: string | null = null;
       return;
     }
 
-    if(fechaHora > maximo){
+    
+if(fechaHora > maximo){
 
-      this.errorHorario =
-        'Solo se permiten reservas con hasta tres días de anticipación.';
+  this.errorHorario =
+    'Solo se permiten reservas con hasta 18 meses de anticipación.';
 
-      return;
-    }
+  return;
+}
+
 
     this.fecha = fecha;
 
@@ -586,7 +622,10 @@ obtenerHorariosEmpleado(
 
   const minimoAnticipacion = Date.now() + 2 * 60 * 60 * 1000;
 
-  const maximoAnticipacion = Date.now() + 3 * 24 * 60 * 60 * 1000;
+ 
+const maximoAnticipacion =
+  this.obtenerFechaMaximaReserva().getTime();
+
 
   return horarios.filter(horario => {
 

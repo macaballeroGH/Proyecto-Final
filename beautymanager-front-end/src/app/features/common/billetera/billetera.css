@@ -1,9 +1,3 @@
-
-/* ================================================
-   BEAUTYMANAGER - MI BILLETERA
-   Diseño elegante, minimalista y premium
-   ================================================ */
-
 /* ================================================
    CONFIGURACIÓN GENERAL
    ================================================ */
@@ -837,6 +831,246 @@
     outline: 3px solid var(--bm-interactivo);
     outline-offset: 3px;
 }
+
+
+/* ================================================
+   RECARGA DESDE BANCO SIMULADO
+================================================ */
+
+.mensaje-recarga-exito {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    margin-bottom: 24px;
+    padding: 16px 20px;
+
+    background-color: var(--bm-fondo-secundario);
+    color: var(--bm-texto-principal);
+
+    border: 1px solid var(--bm-borde);
+    border-radius: 12px;
+
+    font-size: .92rem;
+    font-weight: 600;
+}
+
+.mensaje-recarga-exito mat-icon {
+    flex-shrink: 0;
+    color: var(--bm-boton-principal);
+}
+
+/* Tarjeta visual ficticia */
+
+.tarjeta-bancaria-demo {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 28px;
+
+    min-height: 190px;
+    margin-bottom: 20px;
+    padding: 25px;
+
+    background: linear-gradient(
+        135deg,
+        var(--bm-boton-principal),
+        var(--bm-interactivo)
+    );
+
+    color: #ffffff;
+
+    border-radius: 18px;
+
+    box-shadow: 0 12px 26px
+        color-mix(
+            in srgb,
+            var(--bm-boton-principal) 25%,
+            transparent
+        );
+}
+
+.tarjeta-demo-encabezado,
+.tarjeta-demo-pie {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+}
+
+.tarjeta-demo-encabezado span {
+    font-size: .78rem;
+    font-weight: 700;
+    letter-spacing: .12em;
+}
+
+.tarjeta-demo-encabezado mat-icon {
+    width: 28px;
+    height: 28px;
+    font-size: 28px;
+}
+
+.tarjeta-demo-numero {
+    font-size: clamp(1.15rem, 3vw, 1.5rem);
+    font-weight: 600;
+    letter-spacing: .11em;
+    overflow-wrap: anywhere;
+}
+
+.tarjeta-demo-pie > div {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    font-size: .95rem;
+    font-weight: 600;
+}
+
+.tarjeta-demo-etiqueta {
+    font-size: .66rem;
+    font-weight: 700;
+    letter-spacing: .12em;
+    opacity: .85;
+}
+
+/* Saldo disponible */
+
+.saldo-bancario-demo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+
+    margin-bottom: 26px;
+    padding: 17px 19px;
+
+    background-color: var(--bm-fondo-secundario);
+    border: 1px solid var(--bm-borde);
+    border-radius: 13px;
+}
+
+.saldo-bancario-demo > div {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+}
+
+.saldo-bancario-demo span {
+    color: var(--bm-texto-secundario);
+    font-size: .82rem;
+}
+
+.saldo-bancario-demo strong {
+    color: var(--bm-texto-principal);
+    font-size: 1.35rem;
+    overflow-wrap: anywhere;
+}
+
+.saldo-bancario-demo mat-icon {
+    color: var(--bm-boton-principal);
+}
+
+/* Resumen de transferencia */
+
+.resumen-transferencia-demo {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+
+    margin-top: 22px;
+    padding: 18px;
+
+    background-color: var(--bm-fondo-secundario);
+    border: 1px solid var(--bm-borde);
+    border-radius: 13px;
+}
+
+.resumen-transferencia-demo > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+.resumen-transferencia-demo span {
+    color: var(--bm-texto-secundario);
+    font-size: .83rem;
+}
+
+.resumen-transferencia-demo strong {
+    font-size: .93rem;
+    white-space: nowrap;
+}
+
+.resumen-transferencia-demo .transferencia-credito {
+    color: var(--bm-boton-principal);
+}
+
+/* Aviso de simulación */
+
+.aviso-banco-demo {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+
+    margin: 20px 0 0;
+
+    color: var(--bm-texto-secundario);
+
+    font-size: .78rem;
+    line-height: 1.6;
+}
+
+.aviso-banco-demo mat-icon {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+}
+
+/* Error de consulta */
+
+.estado-error-banco {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+
+    margin-bottom: 24px;
+    padding: 18px;
+
+    background-color: var(--bm-fondo-secundario);
+    border: 1px solid var(--bm-borde);
+    border-radius: 12px;
+
+    color: var(--bm-texto-principal);
+}
+
+.estado-error-banco button {
+    padding: 9px 16px;
+
+    background-color: var(--bm-boton-principal);
+    color: var(--bm-tarjeta);
+
+    border: none;
+    border-radius: 9px;
+    cursor: pointer;
+}
+
+@media (max-width: 580px) {
+
+    .tarjeta-bancaria-demo {
+        min-height: 170px;
+        padding: 20px;
+    }
+
+    .resumen-transferencia-demo > div {
+        flex-wrap: wrap;
+    }
+
+}
+
 
 /* ================================================
    VENTANAS DE PC MENOS ANCHAS

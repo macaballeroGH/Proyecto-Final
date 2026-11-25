@@ -26,6 +26,7 @@ import com.example.beautymanager.Modelo.DTO.ObtenerAuditoriaDTO;
 import com.example.beautymanager.Modelo.Entidad.AuditoriaEntity;
 import com.example.beautymanager.Modelo.Entidad.UsuarioEntity;
 import com.example.beautymanager.Repositorio.AuditoriaRepository;
+import com.example.beautymanager.Repositorio.UsuarioRepository;
 import com.example.beautymanager.Servicio.AuditoriaService;
 import com.example.beautymanager.exception.BusinessException;
 
@@ -35,6 +36,9 @@ import tools.jackson.databind.json.JsonMapper;
 public class AuditoriaServiceImpl implements AuditoriaService {
 
     private final AuditoriaRepository auditoriaRepository;
+
+    private final UsuarioRepository usuarioRepository;
+
     private final JsonMapper jsonMapper;
 
     private static final Set<String> CAMPOS_SENSIBLES = Set.of(
@@ -58,10 +62,11 @@ public class AuditoriaServiceImpl implements AuditoriaService {
 
     public AuditoriaServiceImpl(
         AuditoriaRepository auditoriaRepository,
-        JsonMapper jsonMapper
+        JsonMapper jsonMapper, UsuarioRepository usuarioRepository
     ) {
         this.auditoriaRepository = auditoriaRepository;
         this.jsonMapper = jsonMapper;
+        this.usuarioRepository = usuarioRepository;
     }
 
     // ======================================================
@@ -409,6 +414,76 @@ public class AuditoriaServiceImpl implements AuditoriaService {
             convertirAJson(nuevos)
         );
     }
+
+
+    //========================================
+    //Registrar cambio de la sesión actual
+    //========================================
+
+    @Override
+    @Transactional(
+        propagation = Propagation.MANDATORY
+    )
+    public ObtenerAuditoriaDTO registrarCambioSesion(
+        String accion,
+        String tablaAfectada,
+        Long idRegistro,
+        String detalle,
+        Map<String, ?> valoresAnteriores,
+        Map<String, ?> valoresNuevos
+    ) {
+
+        Authentication autenticacion =
+            SecurityContextHolder.getContext()
+                .getAuthentication();
+
+        if (
+            autenticacion == null ||
+            !autenticacion.isAuthenticated()
+        ) {
+
+            throw new BusinessException(
+                "No se pudo identificar a la usuaria responsable"
+            );
+        }
+
+        //BeautyManager utiliza el ID de usuaria
+        //como identificador de la autenticación JWT.
+
+        Long idUsuario;
+
+        try {
+
+            idUsuario = Long.valueOf(
+                autenticacion.getName()
+            );
+
+        } catch (NumberFormatException e) {
+
+            throw new BusinessException(
+                "La sesión no contiene un ID de usuaria válido"
+            );
+        }
+
+        UsuarioEntity responsable =
+            usuarioRepository.findById(idUsuario)
+                .orElseThrow(() ->
+                    new BusinessException(
+                        "No se encontró a la usuaria responsable"
+                    )
+                );
+
+        return registrarCambio(
+            accion,
+            tablaAfectada,
+            idRegistro,
+            responsable,
+            detalle,
+            valoresAnteriores,
+            valoresNuevos
+        );
+    }
+
 
     // ======================================================
     // EVENTOS AUTOMÁTICOS DEL SISTEMA

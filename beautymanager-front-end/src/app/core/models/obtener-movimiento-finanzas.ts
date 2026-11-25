@@ -4,6 +4,7 @@ import { TipoGastoEnum } from "../enums/tipoGasto";
 import { TipoMovimiento } from "../enums/tipoMovimiento";
 
 export interface ObtenerMovimientoFinanzas {
+    
     idMovimiento: number;
     fechaGasto: string;
     fechaRegistro: string;
@@ -17,7 +18,12 @@ export interface ObtenerMovimientoFinanzas {
     nombreUsuario: string;
     apellidoUsuario: string;
 
+    // Compatibilidad con los tipos de gasto anteriores
     nombreGasto: TipoGastoEnum | null;
+
+    // Nuevo sistema dinámico
+    idTipoGasto: number | null;
+    nombreTipoGasto: string | null;
 
     idCompra: number | null;
 }

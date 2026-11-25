@@ -10,6 +10,7 @@ import com.example.beautymanager.Modelo.DTO.CrearServicioDTO;
 import com.example.beautymanager.Modelo.DTO.ObtenerServicioDTO;
 import com.example.beautymanager.Modelo.Entidad.CategoriaServicioEntity;
 import com.example.beautymanager.Modelo.Entidad.ServicioEntity;
+import com.example.beautymanager.Modelo.Enums.EstadoCategoriaServicioEnums;
 import com.example.beautymanager.Modelo.Enums.EstadoServicioEnums;
 import com.example.beautymanager.Repositorio.CategoriaServicioRepository;
 import com.example.beautymanager.Repositorio.ServicioRepository;
@@ -47,8 +48,27 @@ public class ServicioServiceImpl implements ServicioService {
         servicio.setPrecio(crearServicio.getPrecio());
         servicio.setDuracionMinutos(crearServicio.getDuracionMinutos());
 
-        CategoriaServicioEntity categoria = categoriaServicioRepository.findById(crearServicio.getIdCategoria())
-                .orElseThrow(() -> new BusinessException("Categoria no encontrada"));
+        if (crearServicio.getIdCategoria() == null || crearServicio.getIdCategoria() <= 0) {
+
+            throw new BusinessException("Debés seleccionar una categoría válida");
+        }
+
+
+CategoriaServicioEntity categoria = categoriaServicioRepository
+    .findById(crearServicio.getIdCategoria())
+    .orElseThrow(() ->
+        new BusinessException("Categoría no encontrada")
+    );
+
+if (categoria.getEstado() != EstadoCategoriaServicioEnums.ACTIVA) {
+
+    throw new BusinessException(
+        "No se puede crear un servicio con una categoría inactiva"
+    );
+}
+
+servicio.setCategoria(categoria);
+
 
         servicio.setCategoria(categoria);
 
@@ -77,20 +97,56 @@ public class ServicioServiceImpl implements ServicioService {
         throw new BusinessException("Datos invalidos");
        }
 
-       if(actualizarServicio.getNombre() != null && !actualizarServicio.getNombre().isBlank()){
+       
+if (actualizarServicio.getNombre() != null) {
 
-        String nuevoNombre = actualizarServicio.getNombre().trim();
+    String nuevoNombre = actualizarServicio.getNombre().trim();
 
-        if(!servicio.getNombre().equalsIgnoreCase(nuevoNombre) && servicioRepository.existsByNombreIgnoreCase(nuevoNombre)){
-            throw new BusinessException("Ya existe un servicio con ese nombre");
-        }
+    if (nuevoNombre.isBlank()) {
+        throw new BusinessException(
+            "El nombre del servicio es obligatorio"
+        );
+    }
 
-        servicio.setNombre(nuevoNombre);
-       }
+    if (nuevoNombre.length() > 200) {
+        throw new BusinessException(
+            "El nombre del servicio no puede superar los 200 caracteres"
+        );
+    }
 
-       if(actualizarServicio.getDescripcion() != null){
-        servicio.setDescripcion(actualizarServicio.getDescripcion().trim());
-       }
+    if (!servicio.getNombre().equalsIgnoreCase(nuevoNombre)
+            && servicioRepository.existsByNombreIgnoreCase(nuevoNombre)) {
+
+        throw new BusinessException(
+            "Ya existe un servicio con ese nombre"
+        );
+    }
+
+    servicio.setNombre(nuevoNombre);
+}
+
+
+       
+if (actualizarServicio.getDescripcion() != null) {
+
+    String nuevaDescripcion =
+        actualizarServicio.getDescripcion().trim();
+
+    if (nuevaDescripcion.isBlank()) {
+        throw new BusinessException(
+            "La descripción del servicio es obligatoria"
+        );
+    }
+
+    if (nuevaDescripcion.length() > 2000) {
+        throw new BusinessException(
+            "La descripción no puede superar los 2000 caracteres"
+        );
+    }
+
+    servicio.setDescripcion(nuevaDescripcion);
+}
+
 
        if(actualizarServicio.getPrecio() != null){
         if(actualizarServicio.getPrecio().compareTo(BigDecimal.ZERO) <= 0){
@@ -106,12 +162,38 @@ public class ServicioServiceImpl implements ServicioService {
         servicio.setDuracionMinutos(actualizarServicio.getDuracionMinutos());
        }
 
-       if(actualizarServicio.getIdCategoria() != null) {
-        CategoriaServicioEntity categoria = categoriaServicioRepository.findById(actualizarServicio.getIdCategoria())
-                .orElseThrow(() -> new BusinessException("Categoria no encontrada"));
 
-        servicio.setCategoria(categoria);
-       }
+if (actualizarServicio.getIdCategoria() != null) {
+
+    Long idCategoriaNueva = actualizarServicio.getIdCategoria();
+
+    boolean mismaCategoria =
+        servicio.getCategoria() != null &&
+        idCategoriaNueva.equals(servicio.getCategoria().getId());
+
+    // Solo validar una nueva asignación de categoría.
+    if (!mismaCategoria) {
+
+        CategoriaServicioEntity nuevaCategoria =
+            categoriaServicioRepository.findById(idCategoriaNueva)
+                .orElseThrow(() ->
+                    new BusinessException(
+                        "Categoría no encontrada"
+                    )
+                );
+
+        if (nuevaCategoria.getEstado() != EstadoCategoriaServicioEnums.ACTIVA) {
+
+            throw new BusinessException(
+                "No se puede asignar una categoría inactiva al servicio"
+            );
+        }
+
+        servicio.setCategoria(nuevaCategoria);
+    }
+}
+
+       
 
        if(actualizarServicio.getEstado() != null){
         servicio.setEstado(actualizarServicio.getEstado());
@@ -153,7 +235,16 @@ public class ServicioServiceImpl implements ServicioService {
 
     @Override
     public List<ObtenerServicioDTO> listarActivos() {
-        return servicioRepository.findByEstado(EstadoServicioEnums.ACTIVO).stream().map(this::toMap).toList();
+        return servicioRepository
+        .findByEstado(EstadoServicioEnums.ACTIVO)
+        .stream()
+        .filter(servicio ->
+            servicio.getCategoria() != null &&
+            servicio.getCategoria().getEstado() ==
+                EstadoCategoriaServicioEnums.ACTIVA
+        )
+        .map(this::toMap)
+        .toList();
     }
 
     @Override
@@ -196,11 +287,24 @@ public class ServicioServiceImpl implements ServicioService {
     @Override
     public List<ObtenerServicioDTO> buscarActivosPorCategoria(String categoria) {
 
-        if(categoria == null || categoria.isBlank()){
-            throw new BusinessException("Debe ingresar una categoria");
-        }
+        if (categoria == null || categoria.isBlank()) {
+        throw new BusinessException(
+            "Debe ingresar una categoría"
+        );
+    }
 
-        return servicioRepository.findByEstadoAndCategoriaContainingIgnoreCase(EstadoServicioEnums.ACTIVO,categoria.trim()).stream().map(this::toMap).toList();
+        return servicioRepository.findByEstadoAndCategoriaNombreContainingIgnoreCase(
+            EstadoServicioEnums.ACTIVO,
+            categoria.trim()
+        )
+        .stream()
+        .filter(servicio ->
+            servicio.getCategoria() != null &&
+            servicio.getCategoria().getEstado() ==
+                EstadoCategoriaServicioEnums.ACTIVA
+        )
+        .map(this::toMap)
+        .toList();
     }
 
     //=======================
@@ -294,9 +398,21 @@ public class ServicioServiceImpl implements ServicioService {
     //======================
     private void validarServicio(ServicioEntity servicio) {
 
-        if (servicio.getNombre() == null || servicio.getNombre().isBlank()) {
-            throw new BusinessException("El nombre del servicio es obligatorio");
-        }
+        
+if (servicio.getNombre() == null || servicio.getNombre().isBlank()) {
+    throw new BusinessException("El nombre del servicio es obligatorio");
+}
+
+String nombre = servicio.getNombre().trim();
+
+if (nombre.length() > 200) {
+    throw new BusinessException(
+        "El nombre del servicio no puede superar los 200 caracteres"
+    );
+}
+
+servicio.setNombre(nombre);
+
 
         if (servicio.getPrecio() == null || servicio.getPrecio().compareTo(BigDecimal.ZERO) <= 0) {
             throw new BusinessException("El precio debe ser mayor a 0");
@@ -310,9 +426,23 @@ public class ServicioServiceImpl implements ServicioService {
             throw new BusinessException("La categoria es obligatoria");
         }
 
-        if(servicio.getDescripcion() == null || servicio.getDescripcion().isBlank()){
-            throw new BusinessException("La descripcion es obligatoria");
-        }
+        
+if (servicio.getDescripcion() == null || servicio.getDescripcion().isBlank()) {
+    throw new BusinessException(
+        "La descripción del servicio es obligatoria"
+    );
+}
+
+String descripcion = servicio.getDescripcion().trim();
+
+if (descripcion.length() > 2000) {
+    throw new BusinessException(
+        "La descripción no puede superar los 2000 caracteres"
+    );
+}
+
+servicio.setDescripcion(descripcion);
+
     }
 
     private ServicioEntity obtenerEntidadPorId(Long id){

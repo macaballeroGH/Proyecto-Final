@@ -29,6 +29,8 @@ public class ObtenerMovimientoFinanzasDTO {
 
     //Tipo gasto
     private TipoGastoEnums nombreGasto;
+    private Long idTipoGasto;
+    private String nombreTipoGasto;
 
     //Compra
     private Long idCompra;

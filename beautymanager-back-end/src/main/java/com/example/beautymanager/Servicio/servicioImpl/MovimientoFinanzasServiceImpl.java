@@ -19,6 +19,7 @@ import com.example.beautymanager.Modelo.Entidad.MovimientoFinanzasEntity;
 import com.example.beautymanager.Modelo.Entidad.TipoGastoEntity;
 import com.example.beautymanager.Modelo.Entidad.UsuarioEntity;
 import com.example.beautymanager.Modelo.Enums.EstadoMovimientoEnums;
+import com.example.beautymanager.Modelo.Enums.EstadoTipoGastoEnums;
 import com.example.beautymanager.Modelo.Enums.MetodoPagoEnums;
 import com.example.beautymanager.Modelo.Enums.TipoGastoEnums;
 import com.example.beautymanager.Modelo.Enums.TipoMovimientoEnums;
@@ -82,9 +83,18 @@ public class MovimientoFinanzasServiceImpl implements MovimientoFinanzasService 
         movimiento.setMetodoPago(crearMovimiento.getMetodoPago());
         movimiento.setUsuario(usuario);
 
-        if (crearMovimiento.getNombreGasto() != null) {
-            movimiento.setTipoGasto(buscarTipoGasto(crearMovimiento.getNombreGasto()));
-        }
+        
+if (crearMovimiento.getIdTipoGasto() != null ||
+        crearMovimiento.getNombreGasto() != null) {
+
+    movimiento.setTipoGasto(
+        resolverTipoGasto(
+            crearMovimiento.getIdTipoGasto(),
+            crearMovimiento.getNombreGasto()
+        )
+    );
+}
+
 
         if (crearMovimiento.getIdCompra() != null) {
             CompraEntity compra = compraRepository.findById(crearMovimiento.getIdCompra())
@@ -117,14 +127,16 @@ public class MovimientoFinanzasServiceImpl implements MovimientoFinanzasService 
             throw new BusinessException("El usuario es obligatorio");
         }
 
-        if (crearGasto.getNombreGasto() == null) {
-            throw new BusinessException("La categoría del gasto es obligatoria");
+        if (crearGasto.getIdTipoGasto() == null &&
+        crearGasto.getNombreGasto() == null) {
+
+            throw new BusinessException("El tipo de gasto es obligatorio");
         }
 
         UsuarioEntity usuario = usuarioRepository.findById(idUsuario)
             .orElseThrow(() -> new BusinessException("Usuario no encontrado"));
 
-        TipoGastoEntity tipoGasto = buscarTipoGasto(crearGasto.getNombreGasto());
+        TipoGastoEntity tipoGasto = resolverTipoGasto(crearGasto.getIdTipoGasto(), crearGasto.getNombreGasto());
 
         MovimientoFinanzasEntity movimiento = new MovimientoFinanzasEntity();
 
@@ -145,7 +157,7 @@ public class MovimientoFinanzasServiceImpl implements MovimientoFinanzasService 
 
             debitarSaldo.setIdUsuario(idUsuario);
             debitarSaldo.setMonto(crearGasto.getMonto());
-            debitarSaldo.setDescripcion(crearGasto.getDescripcion() != null && !crearGasto.getDescripcion().isBlank() ? crearGasto.getDescripcion(): "Pago de gasto: " + crearGasto.getNombreGasto());
+            debitarSaldo.setDescripcion(crearGasto.getDescripcion() != null && !crearGasto.getDescripcion().isBlank() ? crearGasto.getDescripcion(): "Pago de gasto: " + tipoGasto.getNombreGasto());
 
             billeteraService.debitarSaldo(debitarSaldo);
         }
@@ -178,9 +190,33 @@ public class MovimientoFinanzasServiceImpl implements MovimientoFinanzasService 
         existente.setEstado(actualizarMovimiento.getEstado());
         existente.setMetodoPago(actualizarMovimiento.getMetodoPago());
 
-        if (actualizarMovimiento.getNombreGasto() != null) {
-            existente.setTipoGasto(buscarTipoGasto(actualizarMovimiento.getNombreGasto()));
-        }
+        
+if (actualizarMovimiento.getIdTipoGasto() != null ||
+        actualizarMovimiento.getNombreGasto() != null) {
+
+    Long idTipoSolicitado =
+        actualizarMovimiento.getIdTipoGasto();
+
+    boolean mismoTipo =
+        idTipoSolicitado != null &&
+        existente.getTipoGasto() != null &&
+        idTipoSolicitado.equals(
+            existente.getTipoGasto().getId()
+        );
+
+    // Si conserva el mismo tipo, no hace falta
+    // volver a comprobar que esté activo.
+    if (!mismoTipo) {
+
+        TipoGastoEntity nuevoTipo = resolverTipoGasto(
+            idTipoSolicitado,
+            actualizarMovimiento.getNombreGasto()
+        );
+
+        existente.setTipoGasto(nuevoTipo);
+    }
+}
+
 
         if (actualizarMovimiento.getIdCompra() != null) {
 
@@ -272,7 +308,27 @@ public class MovimientoFinanzasServiceImpl implements MovimientoFinanzasService 
 
         final FiltroGastosDTO criterios = filtros;
 
-        return movimientoFinanzasRepository.findByTipoMovimiento(TipoMovimientoEnums.EGRESO).stream().filter(m -> criterios.getFechaDesde() == null || (m.getFechaGasto() != null && !m.getFechaGasto().isBefore(criterios.getFechaDesde()))).filter(m -> criterios.getFechaHasta() == null || (m.getFechaGasto() != null && !m.getFechaGasto().isAfter(criterios.getFechaHasta()))).filter(m -> criterios.getNombreGasto() == null || (m.getTipoGasto() != null && criterios.getNombreGasto().equals(m.getTipoGasto().getNombreGasto()))).filter(m -> criterios.getMontoMinimo() == null || (m.getMonto() != null && m.getMonto().compareTo(criterios.getMontoMinimo()) >= 0)).filter(m -> criterios.getMontoMaximo() == null || (m.getMonto() != null && m.getMonto().compareTo(criterios.getMontoMaximo()) <= 0)).sorted(comparador).map(this::toMap).toList();
+        return movimientoFinanzasRepository.findByTipoMovimiento(TipoMovimientoEnums.EGRESO).stream().filter(m -> criterios.getFechaDesde() == null || (m.getFechaGasto() != null && !m.getFechaGasto().isBefore(criterios.getFechaDesde()))).filter(m -> criterios.getFechaHasta() == null || (m.getFechaGasto() != null && !m.getFechaGasto().isAfter(criterios.getFechaHasta())))
+.filter(m ->
+    criterios.getIdTipoGasto() == null ||
+    (
+        m.getTipoGasto() != null &&
+        criterios.getIdTipoGasto().equals(
+            m.getTipoGasto().getId()
+        )
+    )
+)
+.filter(m ->
+    criterios.getIdTipoGasto() != null ||
+    criterios.getNombreGasto() == null ||
+    (
+        m.getTipoGasto() != null &&
+        criterios.getNombreGasto().name().equalsIgnoreCase(
+            m.getTipoGasto().getNombreGasto()
+        )
+    )
+)
+.filter(m -> criterios.getMontoMinimo() == null || (m.getMonto() != null && m.getMonto().compareTo(criterios.getMontoMinimo()) >= 0)).filter(m -> criterios.getMontoMaximo() == null || (m.getMonto() != null && m.getMonto().compareTo(criterios.getMontoMaximo()) <= 0)).sorted(comparador).map(this::toMap).toList();
     }
 
     //=======================
@@ -433,11 +489,73 @@ public class MovimientoFinanzasServiceImpl implements MovimientoFinanzasService 
     //============================
     //Buscar categoría por enum
     //============================
-    private TipoGastoEntity buscarTipoGasto(TipoGastoEnums nombreGasto) {
+    private TipoGastoEntity buscarTipoGasto(
+        TipoGastoEnums nombreGasto) {
 
-        return tipoGastoRepository.findByNombreGasto(nombreGasto)
-            .orElseThrow(() -> new BusinessException("No existe la categoría de gasto: " + nombreGasto));
+    if (nombreGasto == null) {
+        throw new BusinessException(
+            "El tipo de gasto es obligatorio"
+        );
     }
+
+    return tipoGastoRepository
+        .findByNombreGastoIgnoreCase(nombreGasto.name())
+        .orElseThrow(() ->
+            new BusinessException(
+                "No existe el tipo de gasto: " + nombreGasto
+            )
+        );
+}
+
+
+//========================================
+//Resolver tipo de gasto para nuevas
+//asignaciones, por ID o enum legado
+//========================================
+private TipoGastoEntity resolverTipoGasto(
+        Long idTipoGasto,
+        TipoGastoEnums nombreGastoLegado) {
+
+    TipoGastoEntity tipoGasto;
+
+    if (idTipoGasto != null) {
+
+        if (idTipoGasto <= 0) {
+            throw new BusinessException(
+                "ID de tipo de gasto inválido"
+            );
+        }
+
+        tipoGasto = tipoGastoRepository
+            .findById(idTipoGasto)
+            .orElseThrow(() ->
+                new BusinessException(
+                    "Tipo de gasto no encontrado"
+                )
+            );
+
+    } else {
+
+        if (nombreGastoLegado == null) {
+            throw new BusinessException(
+                "El tipo de gasto es obligatorio"
+            );
+        }
+
+        tipoGasto = buscarTipoGasto(nombreGastoLegado);
+    }
+
+    if (tipoGasto.getEstado() != EstadoTipoGastoEnums.ACTIVO) {
+        throw new BusinessException(
+            "El tipo de gasto "
+            + tipoGasto.getNombreGasto()
+            + " está inactivo"
+        );
+    }
+
+    return tipoGasto;
+}
+
 
     //============================
     //Validar rango de fechas
@@ -504,9 +622,39 @@ public class MovimientoFinanzasServiceImpl implements MovimientoFinanzasService 
         obtenerMovimientoFinanzasDTO.setEstadoMovimiento(movimiento.getEstado());
         obtenerMovimientoFinanzasDTO.setMetodoPago(movimiento.getMetodoPago());
 
-        if (movimiento.getTipoGasto() != null) {
-            obtenerMovimientoFinanzasDTO.setNombreGasto(movimiento.getTipoGasto().getNombreGasto());
-        }
+        
+if (movimiento.getTipoGasto() != null) {
+
+    TipoGastoEntity tipoGasto = movimiento.getTipoGasto();
+
+    obtenerMovimientoFinanzasDTO.setIdTipoGasto(
+        tipoGasto.getId()
+    );
+
+    obtenerMovimientoFinanzasDTO.setNombreTipoGasto(
+        tipoGasto.getNombreGasto()
+    );
+
+    //Compatibilidad con los 12 nombres originales
+    try {
+
+        TipoGastoEnums nombreLegado =
+            TipoGastoEnums.valueOf(
+                tipoGasto.getNombreGasto()
+            );
+
+        obtenerMovimientoFinanzasDTO.setNombreGasto(
+            nombreLegado
+        );
+
+    } catch (IllegalArgumentException e) {
+
+        //Los tipos personalizados no existen
+        //en el enum original.
+        obtenerMovimientoFinanzasDTO.setNombreGasto(null);
+    }
+}
+
 
         if (movimiento.getUsuario() != null) {
             obtenerMovimientoFinanzasDTO.setIdUsuario(movimiento.getUsuario().getId());

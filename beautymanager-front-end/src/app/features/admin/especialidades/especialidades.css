@@ -1,0 +1,400 @@
+
+:host {
+    display: block;
+}
+
+.especialidades-page {
+    padding: 28px;
+    color: #333333;
+}
+
+.especialidades-header,
+.header-izquierda,
+.panel-header,
+.acciones,
+.filtros,
+.modal-header,
+.modal-footer {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.especialidades-header,
+.panel-header,
+.modal-header,
+.modal-footer {
+    justify-content: space-between;
+}
+
+.especialidades-header {
+    margin-bottom: 25px;
+    flex-wrap: wrap;
+}
+
+.header-izquierda h1 {
+    margin: 0;
+    font-size: 29px;
+}
+
+.header-izquierda p,
+.modal-header p {
+    margin: 5px 0 0;
+    color: #777777;
+    font-size: 13px;
+}
+
+button {
+    font: inherit;
+    cursor: pointer;
+}
+
+.btn-volver,
+.btn-cerrar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 40px;
+    height: 40px;
+
+    background: white;
+    border: 1px solid #e8e1d8;
+    border-radius: 10px;
+    color: #755d3c;
+}
+
+.btn-principal,
+.btn-secundario,
+.btn-accion {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+
+    padding: 11px 15px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.btn-principal {
+    background: #a78958;
+    color: white;
+    border: 1px solid #a78958;
+}
+
+.btn-secundario,
+.btn-accion {
+    background: white;
+    color: #665947;
+    border: 1px solid #e4dcd0;
+}
+
+button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.especialidades-estadisticas {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.estadistica-card {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 20px;
+
+    background: white;
+    border: 1px solid #eee6dc;
+    border-radius: 14px;
+}
+
+.estadistica-card > mat-icon {
+    color: #a78958;
+    font-size: 28px;
+    width: 28px;
+    height: 28px;
+}
+
+.estadistica-card div {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.estadistica-card span {
+    color: #777;
+    font-size: 12px;
+}
+
+.estadistica-card strong {
+    font-size: 25px;
+}
+
+.especialidades-panel {
+    padding: 22px;
+    background: white;
+    border: 1px solid #eee6dc;
+    border-radius: 14px;
+}
+
+.panel-header {
+    margin-bottom: 20px;
+}
+
+.panel-header h2 {
+    margin: 0;
+    font-size: 18px;
+}
+
+.filtros {
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+}
+
+.buscador {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    min-width: 200px;
+    padding: 0 12px;
+
+    border: 1px solid #e5dfd7;
+    border-radius: 9px;
+}
+
+.buscador mat-icon {
+    color: #999;
+}
+
+.buscador input {
+    width: 100%;
+    padding: 12px 0;
+    border: none;
+    background: transparent;
+    outline: none;
+}
+
+.filtros select {
+    padding: 12px;
+    border: 1px solid #e5dfd7;
+    border-radius: 9px;
+    background: white;
+}
+
+.tabla-contenedor {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.especialidades-tabla {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.especialidades-tabla th {
+    padding: 14px 12px;
+    text-align: left;
+    font-size: 12px;
+    color: #777;
+    background: #faf8f5;
+}
+
+.especialidades-tabla td {
+    padding: 17px 12px;
+    font-size: 13px;
+    border-bottom: 1px solid #f0ece6;
+    vertical-align: middle;
+}
+
+.acciones {
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+.btn-accion {
+    padding: 8px 10px;
+    white-space: nowrap;
+}
+
+.estado-badge {
+    display: inline-block;
+    border-radius: 20px;
+    padding: 6px 11px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.estado-badge.activo {
+    color: #277147;
+    background: #e8f5ec;
+}
+
+.estado-badge.inactivo {
+    color: #8b4c4c;
+    background: #faeded;
+}
+
+.total-resultados {
+    margin: 18px 0 0;
+    color: #888;
+    font-size: 12px;
+}
+
+.estado-vacio {
+    padding: 45px 15px;
+    text-align: center;
+    color: #888;
+}
+
+.estado-vacio mat-icon {
+    display: block;
+    margin: 0 auto 10px;
+}
+
+.mensaje-exito,
+.mensaje-error {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 15px;
+    border-radius: 9px;
+    font-size: 13px;
+}
+
+.mensaje-exito {
+    margin-bottom: 18px;
+    background: #edf7ef;
+    color: #276b42;
+}
+
+.mensaje-exito button {
+    margin-left: auto;
+    border: none;
+    background: transparent;
+    color: inherit;
+}
+
+.mensaje-error {
+    background: #fff0f0;
+    color: #a33a3a;
+}
+
+.especialidad-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1100;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 18px;
+    background: rgba(24, 20, 17, 0.5);
+}
+
+.especialidad-modal {
+    width: min(100%, 530px);
+    max-height: 90vh;
+    overflow-y: auto;
+
+    background: white;
+    border-radius: 15px;
+    box-shadow: 0 16px 50px rgba(0, 0, 0, 0.15);
+}
+
+.modal-header,
+.modal-body,
+.modal-footer {
+    padding: 21px 24px;
+}
+
+.modal-header,
+.modal-footer {
+    border-bottom: 1px solid #eee9e1;
+}
+
+.modal-footer {
+    border-top: 1px solid #eee9e1;
+    border-bottom: none;
+}
+
+.modal-header h2 {
+    margin: 0;
+    font-size: 20px;
+}
+
+.campo {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    margin-bottom: 19px;
+}
+
+.campo label {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.campo input,
+.campo textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px;
+
+    font: inherit;
+    font-size: 13px;
+
+    border: 1px solid #e5dfd7;
+    border-radius: 9px;
+    background: white;
+}
+
+.campo input:focus,
+.campo textarea:focus {
+    outline: 2px solid rgba(167, 137, 88, 0.25);
+    border-color: #a78958;
+}
+
+.advertencia {
+    padding: 12px;
+    background: #fff8e9;
+    border-radius: 9px;
+    color: #845c27;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+@media (max-width: 700px) {
+
+    .especialidades-page {
+        padding: 15px;
+    }
+
+    .especialidades-estadisticas {
+        grid-template-columns: 1fr;
+    }
+
+    .especialidades-panel {
+        padding: 14px;
+    }
+
+    .filtros {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .buscador {
+        flex: none;
+    }
+
+    .modal-footer {
+        flex-wrap: wrap;
+    }
+}

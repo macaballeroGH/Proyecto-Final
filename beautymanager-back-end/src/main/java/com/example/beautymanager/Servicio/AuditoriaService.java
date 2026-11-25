@@ -76,4 +76,19 @@ public interface AuditoriaService {
         int pagina,
         int tamanio
     );
+
+
+    //========================================
+    //Auditar cambios de la sesión actual
+    //========================================
+
+    ObtenerAuditoriaDTO registrarCambioSesion(
+        String accion,
+        String tablaAfectada,
+        Long idRegistro,
+        String detalle,
+        Map<String, ?> valoresAnteriores,
+        Map<String, ?> valoresNuevos
+    );
+
 }

@@ -15,5 +15,10 @@ public class CrearGastoDTO {
     private BigDecimal monto;
     private String descripcion;
     private MetodoPagoEnums metodoPago;
+
+    //Compatibilidad con gastos anteriores
     private TipoGastoEnums nombreGasto;
+
+    //Selección dinámica de tipo de gasto
+    private Long idTipoGasto;
 }

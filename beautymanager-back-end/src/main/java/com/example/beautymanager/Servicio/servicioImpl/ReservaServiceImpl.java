@@ -22,6 +22,7 @@ import com.example.beautymanager.Modelo.Entidad.ReservaEntity;
 import com.example.beautymanager.Modelo.Entidad.ServicioEntity;
 import com.example.beautymanager.Modelo.Entidad.TurnoEntity;
 import com.example.beautymanager.Modelo.Entidad.TurnoServicioEntity;
+import com.example.beautymanager.Modelo.Enums.EstadoCategoriaServicioEnums;
 import com.example.beautymanager.Modelo.Enums.EstadoEmpleadoEnums;
 import com.example.beautymanager.Modelo.Enums.EstadoServicioEnums;
 import com.example.beautymanager.Modelo.Enums.EstadoTurnoEnums;
@@ -32,6 +33,7 @@ import com.example.beautymanager.Repositorio.HorarioEmpleadoRepository;
 import com.example.beautymanager.Repositorio.ReservaRepository;
 import com.example.beautymanager.Repositorio.ServicioRepository;
 import com.example.beautymanager.Repositorio.TurnoRepository;
+import com.example.beautymanager.Servicio.CierreLocalService;
 import com.example.beautymanager.Servicio.RecordatorioService;
 import com.example.beautymanager.Servicio.ReservaService;
 import com.example.beautymanager.exception.BusinessException;
@@ -49,6 +51,7 @@ public class ReservaServiceImpl implements ReservaService {
     private final HorarioEmpleadoRepository horarioEmpleadoRepository;
     private final BloqueoAgendaRepository bloqueoAgendaRepository;
     private final RecordatorioService recordatorioService;
+    private final CierreLocalService cierreLocalService;
 
     public ReservaServiceImpl(
             ReservaRepository reservaRepository,
@@ -57,7 +60,7 @@ public class ReservaServiceImpl implements ReservaService {
             ServicioRepository servicioRepository,
             TurnoRepository turnoRepository,
             HorarioEmpleadoRepository horarioEmpleadoRepository,
-            BloqueoAgendaRepository bloqueoAgendaRepository, RecordatorioService recordatorioService) {
+            BloqueoAgendaRepository bloqueoAgendaRepository, RecordatorioService recordatorioService, CierreLocalService cierreLocalService) {
 
         this.reservaRepository = reservaRepository;
         this.clienteRepository = clienteRepository;
@@ -67,6 +70,7 @@ public class ReservaServiceImpl implements ReservaService {
         this.horarioEmpleadoRepository = horarioEmpleadoRepository;
         this.bloqueoAgendaRepository = bloqueoAgendaRepository;
         this.recordatorioService = recordatorioService;
+        this.cierreLocalService = cierreLocalService;
     }
 
     //=========================
@@ -191,6 +195,19 @@ public class ReservaServiceImpl implements ReservaService {
                     throw new BusinessException("El servicio no esta activo: " + servicio.getNombre());
                 }
 
+
+if (servicio.getCategoria() == null ||
+        servicio.getCategoria().getEstado() !=
+            EstadoCategoriaServicioEnums.ACTIVA) {
+
+    throw new BusinessException(
+        "No se puede reservar el servicio "
+        + servicio.getNombre()
+        + " porque su categoría está inactiva"
+    );
+}
+
+
                 if(servicio.getDuracionMinutos() == null ||
                    servicio.getDuracionMinutos() <= 0) {
 
@@ -221,6 +238,12 @@ public class ReservaServiceImpl implements ReservaService {
 
                 throw new BusinessException("El turno esta fuera del horario de atencion");
             }
+
+            //=========================
+            //Validar cierre del local
+            //=========================
+            cierreLocalService.validarLocalAbierto(inicio, fin);
+
 
             validarHorarioLaboral(empleado.getId(), inicio, fin);
             validarOcupacionEmpleado(empleado.getId(), inicio, fin);

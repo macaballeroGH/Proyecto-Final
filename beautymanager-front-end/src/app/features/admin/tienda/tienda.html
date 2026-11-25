@@ -7,10 +7,32 @@
             <p>Administrá el catálogo de productos de BeautyManager.</p>
         </div>
 
-        <button type="button" class="btn-agregar" (click)="abrirFormularioCrear()">
-            <mat-icon>add</mat-icon>
-            Agregar producto
-        </button>
+        
+<div class="tienda-acciones-superiores">
+
+  <button
+    type="button"
+    class="btn-aumento-masivo"
+    [disabled]="cargando || productos.length === 0"
+    (click)="abrirAumentoMasivo()">
+
+    <mat-icon>trending_up</mat-icon>
+    Aumento masivo
+
+  </button>
+
+  <button
+    type="button"
+    class="btn-agregar"
+    (click)="abrirFormularioCrear()">
+
+    <mat-icon>add</mat-icon>
+    Agregar producto
+
+  </button>
+
+</div>
+
 
     </header>
 
@@ -613,5 +635,235 @@
         </div>
 
     }
+
+
+@if (mostrarAumentoMasivo) {
+
+  <div
+    class="panel-overlay"
+    (click)="cerrarAumentoMasivo()">
+
+    <section
+      class="panel-aumento-masivo"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titulo-aumento-masivo"
+      (click)="$event.stopPropagation()">
+
+      <header class="panel-header">
+
+        <div>
+          <h2 id="titulo-aumento-masivo">
+            Aumento masivo de precios
+          </h2>
+
+          <p>
+            Actualizá varios productos con un mismo porcentaje.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="btn-cerrar"
+          [disabled]="aplicandoAumento || previsualizandoAumento"
+          (click)="cerrarAumentoMasivo()"
+          aria-label="Cerrar">
+
+          <mat-icon>close</mat-icon>
+
+        </button>
+
+      </header>
+
+      <div class="aumento-campos">
+
+        <div class="campo-formulario">
+
+          <label for="porcentajeMasivo">
+            Porcentaje de aumento
+          </label>
+
+          <input
+            id="porcentajeMasivo"
+            type="number"
+            min="0.01"
+            max="1000"
+            step="0.01"
+            placeholder="Ej.: 15"
+            [(ngModel)]="porcentajeAumento"
+            (ngModelChange)="invalidarPrevisualizacion()"
+            [disabled]="aplicandoAumento || previsualizandoAumento">
+
+        </div>
+
+        <div class="campo-formulario">
+
+          <label for="alcanceMasivo">
+            Aplicar a
+          </label>
+
+          <select
+            id="alcanceMasivo"
+            [(ngModel)]="alcanceAumento"
+            (ngModelChange)="invalidarPrevisualizacion()"
+            [disabled]="aplicandoAumento || previsualizandoAumento">
+
+            <option value="FILTRADOS">
+              Productos visibles con los filtros actuales
+            </option>
+
+            <option value="TODOS">
+              Todos los productos de la tienda
+            </option>
+
+          </select>
+
+        </div>
+
+      </div>
+
+      <p class="aumento-alcance">
+        <mat-icon>inventory_2</mat-icon>
+        {{ cantidadProductosParaAumento }}
+        productos seleccionados
+      </p>
+
+      @if (errorAumento) {
+
+        <div class="mensaje mensaje-error">
+          <mat-icon>error</mat-icon>
+          {{ errorAumento }}
+        </div>
+
+      }
+
+      <!-- Vista previa -->
+
+      @if (previsualizacionAumento.length > 0) {
+
+        <div class="aumento-vista-previa">
+
+          <h3>Vista previa de precios</h3>
+
+          <p>
+            Revisá los importes antes de confirmar.
+            Todavía no se realizó ningún cambio.
+          </p>
+
+          <div class="aumento-tabla-contenedor">
+
+            <table class="aumento-tabla">
+
+              <thead>
+                <tr>
+                  <th>Producto</th>
+                  <th>Anterior</th>
+                  <th>Nuevo</th>
+                </tr>
+              </thead>
+
+              <tbody>
+
+                @for (
+                  detalle of previsualizacionAumento.slice(0, 10);
+                  track detalle.idProducto
+                ) {
+
+                  <tr>
+
+                    <td>{{ detalle.nombre }}</td>
+
+                    <td>
+                      {{ detalle.precioAnterior |
+                        currency:'ARS':'symbol-narrow':'1.2-2' }}
+                    </td>
+
+                    <td class="precio-nuevo">
+                      {{ detalle.precioNuevo |
+                        currency:'ARS':'symbol-narrow':'1.2-2' }}
+                    </td>
+
+                  </tr>
+
+                }
+
+              </tbody>
+
+            </table>
+
+          </div>
+
+          @if (previsualizacionAumento.length > 10) {
+
+            <p class="aumento-aviso">
+              Se muestran los primeros 10 de
+              {{ previsualizacionAumento.length }} productos.
+              El aumento se aplicará a todos los seleccionados.
+            </p>
+
+          }
+
+        </div>
+
+      }
+
+      <!-- Acciones -->
+
+      <footer class="panel-acciones">
+
+        <button
+          type="button"
+          class="btn-cancelar"
+          [disabled]="aplicandoAumento || previsualizandoAumento"
+          (click)="cerrarAumentoMasivo()">
+
+          Cancelar
+
+        </button>
+
+        @if (previsualizacionAumento.length === 0) {
+
+          <button
+            type="button"
+            class="btn-guardar"
+            [disabled]="previsualizandoAumento || aplicandoAumento"
+            (click)="previsualizarAumentoMasivo()">
+
+            {{
+              previsualizandoAumento
+                ? 'Calculando...'
+                : 'Previsualizar aumento'
+            }}
+
+          </button>
+
+        } @else {
+
+          <button
+            type="button"
+            class="btn-guardar"
+            [disabled]="aplicandoAumento || previsualizandoAumento"
+            (click)="confirmarAumentoMasivo()">
+
+            <mat-icon>check</mat-icon>
+
+            {{
+              aplicandoAumento
+                ? 'Actualizando...'
+                : 'Confirmar aumento'
+            }}
+
+          </button>
+
+        }
+
+      </footer>
+
+    </section>
+
+  </div>
+
+}
+
 
 </div>

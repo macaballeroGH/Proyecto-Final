@@ -1,6 +1,7 @@
 import { EspecialidadEmpleado } from "../enums/especialidadEmpleado";
 import { EstadoEmpleado } from "../enums/estadoEmpleado";
 import { EstadoUsuario } from "../enums/estadoUsuario";
+import { Especialidad } from "./obtener-especialidad";
 
 export interface Empleado {
     idEmpleado: number;
@@ -14,6 +15,7 @@ export interface Empleado {
     estadoUsuario: EstadoUsuario;
 
     especialidad:EspecialidadEmpleado;
+    especialidades?: Especialidad[];
     fechaAlta: string;
     fechaBaja: string | null;
     estadoEmpleado: EstadoEmpleado;
