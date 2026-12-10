@@ -62,6 +62,9 @@ export class HistorialClientes implements OnInit {
 
   tratamientosClienteSeleccionado: ObtenerHistorialTratamiento[] = [];
 
+  tratamientoSeleccionado: ObtenerHistorialTratamiento | null = null;
+
+
   constructor(private historialTratamientoService: HistorialTratamientoService, private clienteService: ClienteService, private cdr: ChangeDetectorRef) {}
 
   ngOnInit(): void {
@@ -398,14 +401,43 @@ export class HistorialClientes implements OnInit {
     }
   }
 
+  
+  //========================================
+  //Abrir historial de una clienta
+  //========================================
+
   abrirHistorial(cliente: HistorialCliente): void {
 
     this.clienteSeleccionado = cliente;
 
-    this.tratamientosClienteSeleccionado = this.ordenarTratamientos([...cliente.tratamientos]);
+    this.tratamientosClienteSeleccionado =
+      this.ordenarTratamientos([...cliente.tratamientos]);
+
+    this.tratamientoSeleccionado = null;
 
     this.modalActivo = 'historial';
   }
+
+  //========================================
+  //Abrir detalle de un tratamiento
+  //========================================
+
+  abrirDetalleTratamiento(
+    tratamiento: ObtenerHistorialTratamiento
+  ): void {
+
+    this.tratamientoSeleccionado = tratamiento;
+  }
+
+  //========================================
+  //Volver a las fechas de tratamientos
+  //========================================
+
+  volverAlHistorial(): void {
+
+    this.tratamientoSeleccionado = null;
+  }
+
 
   
   obtenerFotoPerfilUrl(fotoPerfil: string | null): string {
@@ -434,7 +466,10 @@ export class HistorialClientes implements OnInit {
     this.clienteSeleccionado = null;
 
     this.tratamientosClienteSeleccionado = [];
+
+    this.tratamientoSeleccionado = null;
   }
+
 
   ordenarTratamientos(tratamientos: ObtenerHistorialTratamiento[]): ObtenerHistorialTratamiento[] {
 

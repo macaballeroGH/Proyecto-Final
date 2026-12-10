@@ -1872,3 +1872,185 @@
         animation-duration: 0.01ms !important;
     }
 }
+
+
+/* =========================================================
+   PRIMER MODAL - LISTA COMPACTA DE FECHAS
+   ========================================================= */
+
+.fechas-modal {
+    max-width: 620px;
+}
+
+.fechas-modal-contenido {
+    display: flex;
+    flex-direction: column;
+
+    flex: 1 1 auto;
+    min-height: 0;
+
+    padding: 24px 28px 30px;
+
+    overflow-y: auto;
+    overflow-x: hidden;
+
+    scrollbar-width: thin;
+    scrollbar-color: var(--bm-borde) transparent;
+}
+
+.fechas-modal-contenido .estado-mensaje {
+    min-height: 190px;
+}
+
+/* =========================================================
+   LISTA DE FECHAS
+   ========================================================= */
+
+.fechas-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+
+    width: 100%;
+    min-width: 0;
+}
+
+/* =========================================================
+   ELEMENTO DE FECHA
+   ========================================================= */
+
+.fecha-tratamiento-item {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+
+    width: 100%;
+    min-height: 68px;
+    padding: 13px 18px;
+
+    background: var(--bm-fondo);
+    color: var(--bm-texto-principal);
+
+    border: 1px solid var(--bm-borde);
+    border-radius: 13px;
+
+    text-align: left;
+    cursor: pointer;
+
+    transition:
+        background-color 0.2s ease,
+        border-color 0.2s ease,
+        box-shadow 0.2s ease,
+        transform 0.2s ease;
+}
+
+.fecha-tratamiento-item:hover {
+    background: var(--bm-fondo-secundario);
+    border-color: var(--bm-interactivo);
+
+    transform: translateY(-1px);
+
+    box-shadow: 0 6px 18px
+        color-mix(
+            in srgb,
+            var(--bm-texto-principal) 7%,
+            transparent
+        );
+}
+
+.fecha-tratamiento-item:focus-visible {
+    outline: 2px solid var(--bm-boton-principal);
+    outline-offset: 3px;
+}
+
+/* =========================================================
+   ICONO DE FECHA
+   ========================================================= */
+
+.fecha-item-icono {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+
+    width: 40px;
+    height: 40px;
+
+    background: var(--bm-fondo-secundario);
+    color: var(--bm-boton-principal);
+
+    border: 1px solid var(--bm-borde);
+    border-radius: 11px;
+}
+
+.fecha-item-icono mat-icon {
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+}
+
+/* =========================================================
+   TEXTO DE FECHA
+   ========================================================= */
+
+.fecha-item-texto {
+    flex: 1;
+    min-width: 0;
+
+    font-size: 0.94rem;
+    font-weight: 650;
+    line-height: 1.4;
+}
+
+.fecha-item-flecha {
+    flex-shrink: 0;
+
+    color: var(--bm-boton-principal);
+
+    transition: transform 0.2s ease;
+}
+
+.fecha-tratamiento-item:hover .fecha-item-flecha {
+    transform: translateX(4px);
+}
+
+/* =========================================================
+   SEGUNDO MODAL - BOTÓN VOLVER
+   ========================================================= */
+
+.btn-volver-fechas {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex-shrink: 0;
+
+    min-height: 39px;
+    padding: 9px 14px;
+
+    background: var(--bm-boton-secundario);
+    color: var(--bm-boton-principal);
+
+    border: 1px solid var(--bm-borde);
+    border-radius: 10px;
+
+    font-size: 0.83rem;
+    font-weight: 650;
+
+    cursor: pointer;
+
+    transition:
+        background-color 0.2s ease,
+        border-color 0.2s ease;
+}
+
+.btn-volver-fechas:hover {
+    background: var(--bm-fondo-secundario);
+    border-color: var(--bm-interactivo);
+}
+
+.btn-volver-fechas mat-icon {
+    width: 19px;
+    height: 19px;
+    font-size: 19px;
+}

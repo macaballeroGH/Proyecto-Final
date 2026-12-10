@@ -20,6 +20,9 @@ export class TratamientosEmpleado implements OnInit {
 
     tratamientoSeleccionado: ObtenerHistorialTratamiento | null = null;
 
+    clienteSeleccionadoId: number | null = null;
+
+
     //========================================
     //ESTADOS DE CARGA
     //========================================
@@ -295,6 +298,79 @@ export class TratamientosEmpleado implements OnInit {
         ).length;
     }
 
+
+    //========================================
+    //AGRUPAR TRATAMIENTOS POR CLIENTA
+    //========================================
+
+    get clientasConTratamientos():
+        ObtenerHistorialTratamiento[][] {
+
+        const grupos = new Map<
+            number,
+            ObtenerHistorialTratamiento[]
+        >();
+
+        for (const tratamiento of this.tratamientosFiltrados) {
+
+            const idCliente = tratamiento.idCliente;
+
+            const grupo = grupos.get(idCliente) ?? [];
+
+            grupo.push(tratamiento);
+
+            grupos.set(idCliente, grupo);
+        }
+
+        return Array.from(grupos.values());
+    }
+
+    //========================================
+    //TRATAMIENTOS DE LA CLIENTA SELECCIONADA
+    //========================================
+
+    get tratamientosClienteSeleccionada():
+        ObtenerHistorialTratamiento[] {
+
+        if (this.clienteSeleccionadoId === null) {
+            return [];
+        }
+
+        return this.tratamientosFiltrados
+            .filter(tratamiento =>
+                tratamiento.idCliente ===
+                this.clienteSeleccionadoId
+            )
+            .sort((a, b) =>
+                new Date(b.fechaHoraTurno).getTime() -
+                new Date(a.fechaHoraTurno).getTime()
+            );
+    }
+
+    //========================================
+    //ABRIR HISTORIAL DE LA CLIENTA
+    //========================================
+
+    abrirHistorialCliente(
+        tratamiento: ObtenerHistorialTratamiento
+    ): void {
+
+        this.clienteSeleccionadoId =
+            tratamiento.idCliente;
+
+        this.tratamientoSeleccionado = null;
+    }
+
+    //========================================
+    //CERRAR HISTORIAL DE LA CLIENTA
+    //========================================
+
+    cerrarHistorialCliente(): void {
+
+        this.clienteSeleccionadoId = null;
+
+        this.tratamientoSeleccionado = null;
+    }
 
     //========================================
     //INFORMACIÓN DE LA CLIENTA

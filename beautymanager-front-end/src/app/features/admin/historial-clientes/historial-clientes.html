@@ -346,9 +346,151 @@
         </div>
     }
 
-    @if (modalActivo === 'historial' && clienteSeleccionado) {
+
+    <!-- ======================================== -->
+    <!-- PRIMER MODAL: FECHAS DE TRATAMIENTOS    -->
+    <!-- ======================================== -->
+
+    @if (
+        modalActivo === 'historial' &&
+        clienteSeleccionado &&
+        !tratamientoSeleccionado
+    ) {
 
         <div class="modal-overlay" (click)="cerrarModal()">
+
+            <section
+                class="modal fechas-modal"
+                (click)="$event.stopPropagation()"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="titulo-fechas-tratamientos"
+            >
+
+                <header class="historial-modal-header">
+
+                    <div class="cliente-modal-info">
+
+                        <div class="cliente-modal-datos">
+
+                            <span class="modal-subtitulo">
+                                Historial de tratamientos
+                            </span>
+
+                            <h2 id="titulo-fechas-tratamientos">
+                                {{ obtenerNombreCompletoCliente(clienteSeleccionado) }}
+                            </h2>
+
+                            <span class="cantidad-tratamientos">
+
+                                <mat-icon>medical_services</mat-icon>
+
+                                {{ tratamientosClienteSeleccionado.length }}
+
+                                {{
+                                    tratamientosClienteSeleccionado.length === 1
+                                    ? 'tratamiento registrado'
+                                    : 'tratamientos registrados'
+                                }}
+
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                    <button
+                        type="button"
+                        class="btn-cerrar"
+                        aria-label="Cerrar historial"
+                        (click)="cerrarModal()"
+                    >
+                        <mat-icon>close</mat-icon>
+                    </button>
+
+                </header>
+
+                <div class="fechas-modal-contenido">
+
+                    @if (tratamientosClienteSeleccionado.length === 0) {
+
+                        <div class="estado-mensaje">
+
+                            <mat-icon>history</mat-icon>
+
+                            <h2>Sin tratamientos registrados</h2>
+
+                            <p>
+                                Esta clienta todavía no tiene
+                                tratamientos registrados.
+                            </p>
+
+                        </div>
+
+                    } @else {
+
+                        <div class="fechas-lista">
+
+                            @for (
+                                tratamiento of tratamientosClienteSeleccionado;
+                                track tratamiento.idHistorial
+                            ) {
+
+                                <button
+                                    type="button"
+                                    class="fecha-tratamiento-item"
+                                    (click)="abrirDetalleTratamiento(tratamiento)"
+                                    [attr.aria-label]="
+                                        'Ver tratamiento del ' +
+                                        (tratamiento.fechaHoraTurno | date:'dd/MM/yyyy')
+                                    "
+                                >
+
+                                    <span class="fecha-item-icono">
+
+                                        <mat-icon>event</mat-icon>
+
+                                    </span>
+
+                                    <span class="fecha-item-texto">
+
+                                        {{
+                                            tratamiento.fechaHoraTurno
+                                                | date:'dd/MM/yyyy'
+                                        }}
+
+                                    </span>
+
+                                    <mat-icon class="fecha-item-flecha">
+                                        chevron_right
+                                    </mat-icon>
+
+                                </button>
+
+                            }
+
+                        </div>
+
+                    }
+
+                </div>
+
+            </section>
+
+        </div>
+
+    }
+
+
+    
+    @if (
+        modalActivo === 'historial' &&
+        clienteSeleccionado &&
+        tratamientoSeleccionado
+    ) {
+
+
+        <div class="modal-overlay" (click)="volverAlHistorial()">
 
             <section class="modal historial-modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="titulo-historial-cliente">
 
@@ -390,24 +532,35 @@
 
                         <div class="cliente-modal-datos">
 
-                            <span class="modal-subtitulo">Historial del cliente</span>
+                            <span class="modal-subtitulo">Detalle del tratamiento</span>
 
                             <h2 id="titulo-historial-cliente">{{ obtenerNombreCompletoCliente(clienteSeleccionado) }}</h2>
 
-                            <span class="cantidad-tratamientos">
+                            
+<span class="cantidad-tratamientos">
 
-                                <mat-icon>medical_services</mat-icon>
+    <mat-icon>event</mat-icon>
 
-                                {{ tratamientosClienteSeleccionado.length }}
+    {{
+        tratamientoSeleccionado.fechaHoraTurno
+            | date:'dd/MM/yyyy HH:mm'
+    }}
 
-                                {{ tratamientosClienteSeleccionado.length === 1 ? 'tratamiento registrado' : 'tratamientos registrados' }}
-                            </span>
+</span>
+
                         </div>
                     </div>
 
-                    <button type="button" class="btn-cerrar" aria-label="Cerrar historial" (click)="cerrarModal()">
-                        <mat-icon>close</mat-icon>
-                    </button>
+                    
+<button
+    type="button"
+    class="btn-volver-fechas"
+    (click)="volverAlHistorial()"
+>
+    <mat-icon>arrow_back</mat-icon>
+    <span>Volver a fechas</span>
+</button>
+
                 </header>
 
                 <div class="historial-modal-contenido">
@@ -428,7 +581,9 @@
 
                         <section class="tratamientos-lista">
 
-                            @for (tratamiento of tratamientosClienteSeleccionado; track tratamiento.idHistorial) {
+                            
+@if (tratamientoSeleccionado; as tratamiento) {
+
 
                                 <article class="tratamiento-card">
 

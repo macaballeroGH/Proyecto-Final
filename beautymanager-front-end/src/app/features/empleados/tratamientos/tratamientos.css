@@ -1612,3 +1612,319 @@
     }
 
 }
+
+.tratamientos-empleado-container
+.tratamiento-card.cliente-fila-tratamientos {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+
+    min-height: 78px;
+    padding: 18px 22px;
+}
+
+.cliente-fila-resumen {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    flex-shrink: 0;
+}
+
+.cliente-fila-resumen > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+
+    color: var(--bm-texto-secundario);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.cliente-fila-resumen > span mat-icon {
+    color: var(--bm-boton-principal);
+    font-size: 19px;
+    width: 19px;
+    height: 19px;
+}
+
+/* ==========================================================
+   FONDO DE LOS MODALES
+   ========================================================== */
+
+.modal-overlay-empleado {
+    position: fixed;
+    inset: 0;
+    z-index: 6000;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 24px;
+
+    background: rgba(52, 42, 50, 0.47);
+    backdrop-filter: blur(3px);
+
+    overflow: auto;
+}
+
+/* ==========================================================
+   PRIMER MODAL: FECHAS
+   ========================================================== */
+
+.modal-fechas-empleado {
+    display: flex;
+    flex-direction: column;
+
+    width: min(100%, 630px);
+    max-height: calc(100dvh - 60px);
+    min-height: 0;
+    margin: auto;
+
+    background: var(--bm-tarjeta);
+
+    border: 1px solid var(--bm-borde);
+    border-radius: 18px;
+
+    box-shadow: 0 22px 60px rgba(52, 42, 50, 0.22);
+
+    overflow: hidden;
+}
+
+.modal-fechas-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 18px;
+
+    flex-shrink: 0;
+    padding: 25px 28px;
+
+    background: var(--bm-fondo-secundario);
+    border-bottom: 1px solid var(--bm-borde);
+}
+
+.modal-fechas-titulo {
+    min-width: 0;
+}
+
+.modal-fechas-titulo > span {
+    display: block;
+    margin-bottom: 9px;
+
+    color: var(--bm-boton-principal);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.modal-fechas-titulo h2 {
+    margin: 0;
+
+    color: var(--bm-titulo);
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 24px;
+    line-height: 1.3;
+}
+
+.modal-fechas-titulo p {
+    margin: 10px 0 0;
+
+    color: var(--bm-texto-secundario);
+    font-size: 12px;
+}
+
+.btn-cerrar-fechas-empleado {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+
+    width: 38px;
+    height: 38px;
+
+    background: var(--bm-boton-principal);
+    color: white;
+
+    border: none;
+    border-radius: 10px;
+
+    cursor: pointer;
+}
+
+.btn-cerrar-fechas-empleado:hover {
+    background: var(--bm-interactivo);
+}
+
+/* ==========================================================
+   LISTADO DE FECHAS CON DESPLAZAMIENTO
+   ========================================================== */
+
+.modal-fechas-contenido {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+
+    min-height: 0;
+    padding: 24px 28px;
+
+    overflow-y: auto;
+    overflow-x: hidden;
+
+    scrollbar-width: thin;
+    scrollbar-color: var(--bm-borde) transparent;
+}
+
+.fecha-item-empleado {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+
+    flex-shrink: 0;
+    width: 100%;
+    min-height: 65px;
+    padding: 12px 17px;
+
+    background: var(--bm-fondo);
+    color: var(--bm-texto-principal);
+
+    border: 1px solid var(--bm-borde);
+    border-radius: 12px;
+
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    transition:
+        background-color 0.2s ease,
+        border-color 0.2s ease,
+        transform 0.2s ease;
+}
+
+.fecha-item-empleado:hover {
+    background: var(--bm-fondo-secundario);
+    border-color: var(--bm-interactivo);
+    transform: translateY(-1px);
+}
+
+.fecha-icono-empleado {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+
+    width: 40px;
+    height: 40px;
+
+    background: var(--bm-fondo-secundario);
+    color: var(--bm-boton-principal);
+
+    border: 1px solid var(--bm-borde);
+    border-radius: 10px;
+}
+
+.fecha-texto-empleado {
+    flex: 1;
+
+    color: var(--bm-texto-principal);
+    font-size: 14px;
+    font-weight: 650;
+}
+
+.fecha-flecha-empleado {
+    color: var(--bm-boton-principal);
+}
+
+/* ==========================================================
+   SEGUNDO MODAL: DETALLE DEL TRATAMIENTO
+   ========================================================== */
+
+.tratamientos-empleado-container
+.tratamiento-detalle.detalle-modal-empleado {
+    width: min(100%, 850px);
+    max-height: calc(100dvh - 60px);
+    margin: auto;
+
+    overflow-y: auto;
+    overflow-x: hidden;
+
+    scrollbar-width: thin;
+    scrollbar-color: var(--bm-borde) transparent;
+}
+
+.detalle-modal-empleado .detalle-header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+}
+
+/* ==========================================================
+   BOTON VOLVER A FECHAS
+   ========================================================== */
+
+.btn-volver-fechas-empleado {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex-shrink: 0;
+
+    min-height: 40px;
+    padding: 9px 15px;
+
+    background: var(--bm-boton-secundario);
+    color: var(--bm-boton-principal);
+
+    border: 1px solid var(--bm-borde);
+    border-radius: 10px;
+
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+
+    cursor: pointer;
+
+    transition:
+        background-color 0.2s ease,
+        border-color 0.2s ease;
+}
+
+.btn-volver-fechas-empleado:hover {
+    background: var(--bm-fondo-secundario);
+    border-color: var(--bm-interactivo);
+}
+
+.btn-volver-fechas-empleado mat-icon {
+    width: 19px;
+    height: 19px;
+    font-size: 19px;
+}
+
+/* ==========================================================
+   ADAPTACION A VENTANAS DE ESCRITORIO ANGOSTAS
+   ========================================================== */
+
+@media (max-width: 800px) {
+
+    .modal-overlay-empleado {
+        padding: 15px;
+    }
+
+    .modal-fechas-header {
+        padding: 20px;
+    }
+
+    .modal-fechas-contenido {
+        padding: 20px;
+    }
+
+    .cliente-fila-tratamientos {
+        flex-wrap: wrap;
+    }
+
+    .cliente-fila-resumen {
+        width: 100%;
+        justify-content: space-between;
+    }
+}

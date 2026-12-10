@@ -322,146 +322,74 @@
 
                     <div>
 
-                        <h2>Historial de atenciones</h2>
-
+                        <h2>Clientas atendidas</h2>
+                        
                         <p>
+                            {{ clientasConTratamientos.length }}
+                            {{ clientasConTratamientos.length === 1 ? 'clienta' : 'clientas' }}
+                            ·
                             {{ tratamientosFiltrados.length }}
-                            tratamientos encontrados
+                            {{ tratamientosFiltrados.length === 1 ? 'tratamiento' : 'tratamientos' }}
                         </p>
+
 
                     </div>
 
                 </div>
 
 
-                <div class="tratamientos-lista">
+                
+<div class="tratamientos-lista">
 
-                    @for (
-                        tratamiento of tratamientosFiltrados;
-                        track tratamiento.idHistorial
-                    ) {
+    @for (
+        grupo of clientasConTratamientos;
+        track grupo[0].idCliente
+    ) {
 
-                        <button
-                            type="button"
-                            class="tratamiento-card"
-                            [class.seleccionado]="
-                                tratamientoSeleccionado?.idHistorial ===
-                                tratamiento.idHistorial
-                            "
-                            [attr.aria-expanded]="
-                                tratamientoSeleccionado?.idHistorial ===
-                                tratamiento.idHistorial
-                            "
-                            (click)="abrirDetalle(tratamiento)"
-                        >
+        <button
+            type="button"
+            class="tratamiento-card cliente-fila-tratamientos"
+            (click)="abrirHistorialCliente(grupo[0])"
+        >
 
-                            <!-- CLIENTA Y RESULTADO -->
+            <div class="tratamiento-cliente">
 
-                            <div class="tratamiento-card-header">
+                <mat-icon>person</mat-icon>
 
-                                <div class="tratamiento-cliente">
+                <strong>
+                    {{ obtenerNombreCliente(grupo[0]) }}
+                </strong>
 
-                                    <mat-icon>person</mat-icon>
+            </div>
 
-                                    <strong>
-                                        {{ obtenerNombreCliente(tratamiento) }}
-                                    </strong>
+            <div class="cliente-fila-resumen">
 
-                                </div>
+                <span>
 
-                                <span
-                                    class="tratamiento-resultado"
-                                    [ngClass]="
-                                        obtenerClaseResultado(
-                                            tratamiento.resultadoTratamiento
-                                        )
-                                    "
-                                >
-                                    {{
-                                        obtenerTextoResultado(
-                                            tratamiento.resultadoTratamiento
-                                        )
-                                    }}
-                                </span>
+                    <mat-icon>medical_services</mat-icon>
 
-                            </div>
+                    {{ grupo.length }}
 
+                    {{
+                        grupo.length === 1
+                        ? 'tratamiento'
+                        : 'tratamientos'
+                    }}
 
-                            <!-- FECHA -->
+                </span>
 
-                            <div class="tratamiento-card-fecha">
+                <mat-icon class="icono-ver-detalle">
+                    chevron_right
+                </mat-icon>
 
-                                <mat-icon>calendar_today</mat-icon>
+            </div>
 
-                                <span>
-                                    {{ formatearFechaHora(tratamiento.fecha) }}
-                                </span>
+        </button>
 
-                            </div>
+    }
 
+</div>
 
-                            <!-- SERVICIOS REALIZADOS -->
-
-                            <div class="tratamiento-card-servicios">
-
-                                <mat-icon>medical_services</mat-icon>
-
-                                <span>
-                                    {{ obtenerServiciosRealizados(tratamiento) }}
-                                </span>
-
-                            </div>
-
-
-                            <!-- INFORMACIÓN ADICIONAL -->
-
-                            <div class="tratamiento-card-footer">
-
-                                <div class="tratamiento-metadata">
-
-                                    <span>
-                                        <mat-icon>schedule</mat-icon>
-
-                                        {{ tratamiento.duracionReal ?? 0 }}
-                                        minutos
-                                    </span>
-
-                                    <span>
-                                        <mat-icon>format_list_bulleted</mat-icon>
-
-                                        {{
-                                            obtenerCantidadServicios(tratamiento)
-                                        }}
-                                        servicios
-                                    </span>
-
-                                </div>
-
-
-                                <div class="tratamiento-indicadores">
-
-                                    @if (tieneCambiosServicios(tratamiento)) {
-
-                                        <span class="indicador-cambios">
-                                            <mat-icon>swap_horiz</mat-icon>
-                                            Con cambios
-                                        </span>
-
-                                    }
-
-                                    <mat-icon class="icono-ver-detalle">
-                                        chevron_right
-                                    </mat-icon>
-
-                                </div>
-
-                            </div>
-
-                        </button>
-
-                    }
-
-                </div>
 
             </div>
 
@@ -470,9 +398,128 @@
             <!-- DETALLE DEL TRATAMIENTO           -->
             <!-- ================================= -->
 
-            @if (tratamientoSeleccionado; as seleccionado) {
 
-                <aside class="tratamiento-detalle">
+<!-- ======================================== -->
+<!-- PRIMER MODAL: FECHAS DE TRATAMIENTOS    -->
+<!-- ======================================== -->
+
+@if (
+    clienteSeleccionadoId !== null &&
+    !tratamientoSeleccionado
+) {
+
+    <div
+        class="modal-overlay-empleado"
+        (click)="cerrarHistorialCliente()"
+    >
+
+        <section
+            class="modal-fechas-empleado"
+            (click)="$event.stopPropagation()"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="titulo-fechas-empleado"
+        >
+
+            <header class="modal-fechas-header">
+
+                <div class="modal-fechas-titulo">
+
+                    <span>Historial de tratamientos</span>
+
+                    <h2 id="titulo-fechas-empleado">
+
+                        @if (tratamientosClienteSeleccionada.length > 0) {
+
+                            {{
+                                obtenerNombreCliente(
+                                    tratamientosClienteSeleccionada[0]
+                                )
+                            }}
+
+                        }
+
+                    </h2>
+
+                    <p>
+                        {{ tratamientosClienteSeleccionada.length }}
+                        {{
+                            tratamientosClienteSeleccionada.length === 1
+                            ? 'tratamiento registrado'
+                            : 'tratamientos registrados'
+                        }}
+                    </p>
+
+                </div>
+
+                <button
+                    type="button"
+                    class="btn-cerrar-fechas-empleado"
+                    (click)="cerrarHistorialCliente()"
+                    aria-label="Cerrar historial"
+                >
+                    <mat-icon>close</mat-icon>
+                </button>
+
+            </header>
+
+            <div class="modal-fechas-contenido">
+
+                @for (
+                    tratamiento of tratamientosClienteSeleccionada;
+                    track tratamiento.idHistorial
+                ) {
+
+                    <button
+                        type="button"
+                        class="fecha-item-empleado"
+                        (click)="abrirDetalle(tratamiento)"
+                    >
+
+                        <span class="fecha-icono-empleado">
+                            <mat-icon>event</mat-icon>
+                        </span>
+
+                        <span class="fecha-texto-empleado">
+                            {{
+                                tratamiento.fechaHoraTurno
+                                    | date:'dd/MM/yyyy'
+                            }}
+                        </span>
+
+                        <mat-icon class="fecha-flecha-empleado">
+                            chevron_right
+                        </mat-icon>
+
+                    </button>
+
+                }
+
+            </div>
+
+        </section>
+
+    </div>
+
+}
+
+
+            
+@if (tratamientoSeleccionado; as seleccionado) {
+
+    <div
+        class="modal-overlay-empleado"
+        (click)="cerrarDetalle()"
+    >
+
+        <aside
+            class="tratamiento-detalle detalle-modal-empleado"
+            (click)="$event.stopPropagation()"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Detalle del tratamiento"
+        >
+
 
                     <!-- ENCABEZADO -->
 
@@ -490,16 +537,16 @@
 
                         </div>
 
-                        <button
-                            type="button"
-                            class="btn-cerrar-detalle"
-                            (click)="cerrarDetalle()"
-                            aria-label="Cerrar detalle"
-                        >
+                        
+<button
+    type="button"
+    class="btn-volver-fechas-empleado"
+    (click)="cerrarDetalle()"
+>
+    <mat-icon>arrow_back</mat-icon>
+    <span>Volver a fechas</span>
+</button>
 
-                            <mat-icon>close</mat-icon>
-
-                        </button>
 
                     </div>
 
@@ -822,6 +869,8 @@
                     </section>
 
                 </aside>
+
+                </div>
 
             }
 
